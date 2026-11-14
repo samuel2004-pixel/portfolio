@@ -25,7 +25,7 @@ export default async function ProjectPage({ params }: Props) {
   return (
     <main className="min-h-screen bg-[#0F1629] py-24">
       <div className="max-w-5xl mx-auto px-6">
-        <p className="uppercase tracking-[0.35em] text-sm text-gray-500">
+        <p className="uppercase tracking-[0.35em] text-sm text-[#94A3B8]">
           {project.category}
         </p>
 
@@ -33,7 +33,7 @@ export default async function ProjectPage({ params }: Props) {
           {project.title}
         </h1>
 
-        <p className="mt-8 text-lg text-gray-600 leading-8">
+        <p className="mt-8 text-lg text-[#94A3B8] leading-8">
           {project.description}
         </p>
 
@@ -41,7 +41,7 @@ export default async function ProjectPage({ params }: Props) {
           {project.technologies.map((tech) => (
             <span
               key={tech}
-              className="px-4 py-2 rounded-full border border-gray-300 text-sm"
+              className="px-4 py-2 rounded-full border border-[#1E2A44] text-sm"
             >
               {tech}
             </span>
@@ -63,7 +63,7 @@ export default async function ProjectPage({ params }: Props) {
               href={project.demo}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-lg border border-black px-6 py-3"
+              className="rounded-lg border border-[#1E2A44] px-6 py-3"
             >
               Live Demo
             </a>

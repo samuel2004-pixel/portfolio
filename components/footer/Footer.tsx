@@ -43,7 +43,7 @@ export default function Footer() {
               Graduate
             </h2>
 
-            <p className="mt-8 max-w-xl text-lg leading-9 text-neutral-400">
+            <p className="mt-8 max-w-xl text-lg leading-9 text-[#94A3B8]">
               Passionate about building intelligent software using
               Generative AI, Agentic AI, Retrieval-Augmented Generation,
               Machine Learning and Data Science to solve real-world
@@ -130,7 +130,7 @@ export default function Footer() {
           className="mt-20 border-t border-white/10 pt-8"
         >
 
-          <div className="flex flex-col gap-5 text-sm text-neutral-500 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-col gap-5 text-sm text-[#94A3B8] md:flex-row md:items-center md:justify-between">
 
             <p>
               © {new Date().getFullYear()} Samuel Roshan. All Rights Reserved.

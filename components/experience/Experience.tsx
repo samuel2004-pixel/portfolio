@@ -21,10 +21,8 @@ const experiences = [
     "duration": "Oct 2026 – Present",
     "achievements": [
       "Working on AI agent automation for Hyundai: AI agents that automate business email workflows.",
-      "Built CRM automations (lead replies, contacts, follow-ups) and Tally automations for clients.",
       "Building with LLMs, RAG and Redis; testing with LLMs run locally; worked on the web UI of the product.",
-      "Handled server deployment and CI/CD with Coolify.",
-      "Consulted with clients on their projects; prepared presentations and reports for them."
+      "Handled server deployment and CI/CD with Coolify."
     ]
   },
   {
@@ -83,8 +81,8 @@ export default function Experience() {
           </h2>
 
           <p className="mt-8 max-w-2xl text-lg leading-9 text-[#94A3B8]">
-            AI agent automation for Hyundai at Modofx, CRM and Tally
-            automations, client projects and data science work.
+            AI agent automation for Hyundai at Modofx, client projects
+            and data science work.
           </p>
 
         </motion.div>

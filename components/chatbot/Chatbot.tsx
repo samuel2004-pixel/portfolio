@@ -130,11 +130,11 @@ Feel free to ask anything!`,
       {/* Chat Window */}
 
       {open && (
-        <div className="fixed bottom-0 right-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden border border-neutral-200 bg-[#0F1629] shadow-2xl sm:bottom-6 sm:right-6 sm:h-[min(700px,85dvh)] sm:w-[420px] sm:rounded-[30px]">
+        <div className="fixed bottom-0 right-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden border border-[#1E2A44] bg-[#0F1629] shadow-2xl sm:bottom-6 sm:right-6 sm:h-[min(700px,85dvh)] sm:w-[420px] sm:rounded-[30px]">
 
                     {/* Header */}
 
-          <div className="flex items-center justify-between border-b border-neutral-200 bg-[#0A0E1A] px-6 py-5">
+          <div className="flex items-center justify-between border-b border-[#1E2A44] bg-[#0A0E1A] px-6 py-5">
 
             <div className="flex items-center gap-4">
 
@@ -146,7 +146,7 @@ Feel free to ask anything!`,
 
               <div>
 
-                <h3 className="font-semibold text-neutral-900">
+                <h3 className="font-semibold text-[#E6F1FF]">
                   Samuel AI
                 </h3>
 
@@ -161,7 +161,7 @@ Feel free to ask anything!`,
 
             <button
               onClick={() => setOpen(false)}
-              className="rounded-full p-2 transition hover:bg-neutral-200"
+              className="rounded-full p-2 transition hover:bg-[#132036]"
             >
               <X size={20} />
             </button>
@@ -170,7 +170,7 @@ Feel free to ask anything!`,
 
           {/* Resume Button */}
 
-          <div className="border-b border-neutral-200 bg-[#0F1629] px-6 py-4">
+          <div className="border-b border-[#1E2A44] bg-[#0F1629] px-6 py-4">
 
             <a
               href="/resume/resume.pdf"
@@ -185,7 +185,7 @@ Feel free to ask anything!`,
 
           {/* Quick Prompts */}
 
-          <div className="border-b border-neutral-200 bg-[#0A0E1A] px-4 py-4">
+          <div className="border-b border-[#1E2A44] bg-[#0A0E1A] px-4 py-4">
 
             <div className="flex gap-2 overflow-x-auto">
 
@@ -228,7 +228,7 @@ Feel free to ask anything!`,
                 <div
                   className={`max-w-[90%] rounded-3xl px-5 py-4 text-[15px] leading-7 shadow-sm ${
                     message.role === "assistant"
-                      ? "bg-[#0F1629] text-neutral-800"
+                      ? "bg-[#0F1629] text-[#E6F1FF]"
                       : "bg-[#22D3EE] text-[#0A0E1A]"
                   }`}
                 >
@@ -247,7 +247,7 @@ Feel free to ask anything!`,
 
                   )}
 
-                  <div className="prose prose-sm max-w-none">
+                  <div className={`prose prose-sm max-w-none ${message.role === "assistant" ? "prose-invert" : "text-[#0A0E1A] prose-p:text-[#0A0E1A]"}`}>
 
                     <ReactMarkdown remarkPlugins={[remarkGfm]}>
                       {message.content}
@@ -296,7 +296,7 @@ Feel free to ask anything!`,
 
               {/* Input */}
 
-          <div className="border-t border-neutral-200 bg-[#0F1629] p-5">
+          <div className="border-t border-[#1E2A44] bg-[#0F1629] p-5">
 
             <div className="flex items-center gap-3 rounded-2xl border border-[#1E2A44] px-4 py-3 focus-within:border-[#22D3EE]">
 
@@ -309,7 +309,7 @@ Feel free to ask anything!`,
                   }
                 }}
                 placeholder="Ask Samuel anything..."
-                className="flex-1 bg-transparent text-[15px] outline-none placeholder:text-neutral-400"
+                className="flex-1 bg-transparent text-[15px] outline-none placeholder:text-[#94A3B8]"
               />
 
               <button
@@ -322,7 +322,7 @@ Feel free to ask anything!`,
 
             </div>
 
-            <p className="mt-3 text-center text-xs text-neutral-400">
+            <p className="mt-3 text-center text-xs text-[#94A3B8]">
             </p>
 
           </div>

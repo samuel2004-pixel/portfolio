@@ -26,12 +26,12 @@ export default function ChatInput({ onSend }: Props) {
         onKeyDown={(e) => {
           if (e.key === "Enter") send();
         }}
-        className="flex-1 rounded-xl border border-cyan-500 bg-zinc-900 text-white placeholder-gray-400 p-3 outline-none focus:ring-2 focus:ring-cyan-500"
+        className="flex-1 rounded-xl border border-[#1E2A44] bg-[#0A0E1A] text-white placeholder-[#64748B] p-3 outline-none focus:ring-2 focus:ring-[#22D3EE]"
       />
 
       <button
         onClick={send}
-        className="rounded-xl bg-cyan-500 px-6 text-white font-semibold hover:bg-cyan-600 transition"
+        className="rounded-xl bg-[#22D3EE] px-6 text-[#0A0E1A] font-semibold hover:bg-[#67E8F9] transition"
       >
         Send
       </button>

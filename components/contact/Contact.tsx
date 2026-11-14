@@ -44,7 +44,7 @@ export default function Contact() {
             AI Together.
           </h2>
 
-          <p className="mt-8 max-w-3xl text-lg leading-9 text-neutral-300">
+          <p className="mt-8 max-w-3xl text-lg leading-9 text-[#94A3B8]">
             I'm actively looking for opportunities in Artificial
             Intelligence, Generative AI, Agentic AI and Machine Learning.
             If you're building innovative AI products or need an AI
@@ -105,7 +105,7 @@ export default function Contact() {
                 size={24}
               />
 
-              <p className="mt-6 text-sm uppercase tracking-[.2em] text-neutral-400">
+              <p className="mt-6 text-sm uppercase tracking-[.2em] text-[#94A3B8]">
                 Location
               </p>
 
@@ -129,7 +129,7 @@ export default function Contact() {
                 size={24}
               />
 
-              <p className="mt-6 text-sm uppercase tracking-[.2em] text-neutral-400">
+              <p className="mt-6 text-sm uppercase tracking-[.2em] text-[#94A3B8]">
                 Email
               </p>
 
@@ -153,7 +153,7 @@ export default function Contact() {
                 size={24}
               />
 
-              <p className="mt-6 text-sm uppercase tracking-[.2em] text-neutral-400">
+              <p className="mt-6 text-sm uppercase tracking-[.2em] text-[#94A3B8]">
                 Phone
               </p>
 
@@ -183,7 +183,7 @@ export default function Contact() {
                 />
               </motion.div>
 
-              <p className="mt-6 text-sm uppercase tracking-[.2em] text-neutral-400">
+              <p className="mt-6 text-sm uppercase tracking-[.2em] text-[#94A3B8]">
                 Status
               </p>
 

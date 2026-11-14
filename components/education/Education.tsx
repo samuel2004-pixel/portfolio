@@ -31,7 +31,7 @@ export default function Education() {
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
           viewport={{ once: true }}
-          className="relative uppercase tracking-[0.45em] text-sm text-neutral-400"
+          className="relative uppercase tracking-[0.45em] text-sm text-[#94A3B8]"
         >
           EDUCATION
         </motion.p>
@@ -57,14 +57,14 @@ export default function Education() {
               viewport={{ once: true }}
               transition={{ delay: index * 0.08 }}
               whileHover={{ y: -6 }}
-              className="border border-neutral-200 rounded-[30px] p-8 sm:p-10 transition"
+              className="border border-[#1E2A44] rounded-[30px] p-8 sm:p-10 transition"
             >
               <GraduationCap
                 size={28}
                 className="text-[#22D3EE]"
               />
 
-              <p className="mt-6 text-neutral-400">
+              <p className="mt-6 text-[#94A3B8]">
                 {item.duration}
               </p>
 
@@ -73,7 +73,7 @@ export default function Education() {
                 {item.branch ? ` — ${item.branch}` : ""}
               </h3>
 
-              <p className="mt-5 text-neutral-500">
+              <p className="mt-5 text-[#94A3B8]">
                 {item.college}
                 {item.university ? `, ${item.university}` : ""}
                 {"grade" in item && item.grade ? ` · ${item.grade}` : ""}
@@ -91,7 +91,7 @@ export default function Education() {
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
-            className="uppercase tracking-[0.35em] text-sm text-neutral-400"
+            className="uppercase tracking-[0.35em] text-sm text-[#94A3B8]"
           >
             Certifications
           </motion.p>
@@ -106,7 +106,7 @@ export default function Education() {
                 viewport={{ once: true }}
                 transition={{ delay: index * 0.08 }}
                 whileHover={{ y: -6 }}
-                className="border border-neutral-200 rounded-[30px] p-8 transition"
+                className="border border-[#1E2A44] rounded-[30px] p-8 transition"
               >
                 <Award
                   size={26}
@@ -117,11 +117,11 @@ export default function Education() {
                   {cert.title}
                 </h3>
 
-                <p className="mt-4 text-neutral-500">
+                <p className="mt-4 text-[#94A3B8]">
                   {cert.issuer}
                 </p>
 
-                <p className="mt-1 text-sm text-neutral-400">
+                <p className="mt-1 text-sm text-[#94A3B8]">
                   {cert.date}
                 </p>
               </motion.div>

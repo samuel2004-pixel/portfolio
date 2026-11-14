@@ -256,7 +256,7 @@ export default function LoadingScreen() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.3 }}
-                  className="font-mono text-[12px] text-neutral-400"
+                  className="font-mono text-[12px] text-[#94A3B8]"
                 >
                   {BOOT_LOG[logIndex]}
                 </motion.p>
@@ -282,7 +282,7 @@ export default function LoadingScreen() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.6 }}
-                className="w-11 shrink-0 text-right font-mono text-sm tabular-nums text-neutral-400"
+                className="w-11 shrink-0 text-right font-mono text-sm tabular-nums text-[#94A3B8]"
               >
                 {Math.round(progress)}%
               </motion.span>

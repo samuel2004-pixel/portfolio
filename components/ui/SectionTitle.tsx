@@ -18,7 +18,7 @@ return(
 
 <>
 
-<p className="uppercase tracking-[0.45em] text-sm text-neutral-400">
+<p className="uppercase tracking-[0.45em] text-sm text-[#94A3B8]">
 
 {subtitle}
 

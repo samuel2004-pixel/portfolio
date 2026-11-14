@@ -7,7 +7,6 @@ const LINES: [string, string][] = [
   ["NAME", "Samuel Roshan"],
   ["ROLE", "AI Engineer Intern @ Modofx"],
   ["WORK", "AI agent automation · Hyundai"],
-  ["ALSO", "CRM & Tally automations"],
   ["STACK", "LLMs · RAG · Redis · AI Agents"],
   ["DEPLOY", "Coolify · CI/CD"],
   ["STATUS", "Open to AI roles"],

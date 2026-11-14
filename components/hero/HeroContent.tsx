@@ -106,7 +106,7 @@ export default function HeroContent() {
         className="mt-10 max-w-xl text-[17px] leading-9 text-[#94A3B8]"
       >
         I build AI agents and automation: AI agent automation
-        for Hyundai at Modofx, CRM and Tally automations, and
+        for Hyundai at Modofx, and
         LLM and RAG applications for real businesses.
       </motion.p>
 

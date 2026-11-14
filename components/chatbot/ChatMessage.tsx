@@ -8,8 +8,8 @@ export default function ChatMessage({ role, content }: Props) {
     <div
       className={`p-3 rounded-xl max-w-[80%] whitespace-pre-wrap ${
         role === "user"
-          ? "bg-cyan-500 text-white ml-auto"
-          : "bg-zinc-800  text-white mr-auto"
+          ? "bg-[#22D3EE] text-[#0A0E1A] ml-auto"
+          : "bg-[#132036] text-[#E6F1FF] mr-auto"
       }`}
     >
       {content}
