@@ -10,8 +10,8 @@ import { createExaminer } from "./examiner";
 import { glide, Spring, WindowBlur } from "./motion";
 import * as T from "./textures";
 
-export type Stop = { title: string; small: string; image: string; text: string; tags: string[] };
-export type Board = { title: string; text: string; tags: string[] };
+export type Stop = { title: string; small: string; image: string; text: string };
+export type Board = { title: string; text: string };
 export type RideData = { stops: Stop[]; boards: Board[]; skills: string[] };
 
 /** Chapters along the scroll: 0 platform, 1 about, 2-4 experience, 5 skills, then one per stop, open source, the alarm chain, contact. */
@@ -847,7 +847,7 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
       const b = standing(g, T.stationBoard(s.title.toUpperCase(), s.small), 2.9, 1.45, 1.52, -1.72);
       const add2 = (img: HTMLImageElement | null) => {
         if (gone) return;
-        const v = standing(g, T.billboard(s.title, img, { text: s.text, tags: s.tags, hue: "#0c5a60" }), 3.15, 2.21, 1.98, 1.68, 4.7);
+        const v = standing(g, T.billboard(s.title, img, { text: s.text, hue: "#0c5a60" }), 3.15, 2.21, 1.98, 1.68, 4.7);
         wide.push([b, v]);
         layout();
       };
@@ -856,7 +856,7 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
     } else if (k === data.stops.length) {
       const hues = ["#7a1238", "#0c5a60", "#1f4f8f", "#a04a12"];
       const row = data.boards.map((b, i) =>
-        standing(g, T.billboard(b.title, null, { text: b.text, tags: b.tags, hue: hues[i % 4] }), 1.72, 1.21, i % 2 ? 2.25 : 1.45, (i - (data.boards.length - 1) / 2) * 1.82));
+        standing(g, T.billboard(b.title, null, { text: b.text, hue: hues[i % 4] }), 1.72, 1.21, i % 2 ? 2.25 : 1.45, (i - (data.boards.length - 1) / 2) * 1.82));
       wide.push(row);
     } else {
       wide.push([standing(g, T.stationBoard("YOUR PROJECT", "Stops here on request"), 3.2, 1.6, 1.6, -1.6)]);

@@ -5,12 +5,12 @@
     "type": "Full-time",
     "location": "Chennai, India · Remote",
     "duration": "Nov 2026 – Present",
-    "short": "I build AI agents and RAG pipelines that answer customers from a company's own data, and the products around them: ModofX Reach, One Business and |X| One.",
+    "short": "I build AI agents that answer customers from a company's own data, and the products around them: ModofX Reach, One Business and |X| One.",
     "highlights": [
-      "Design RAG pipelines: document ingestion, embeddings, vector search and retrieval, with checks on every figure before a reply goes out.",
-      "Build AI agents for email, WhatsApp and Instagram messages, including email workflow automation for an automotive client.",
-      "Connect products to business systems such as TallyPrime and Odoo, and to payments with Razorpay.",
-      "Run servers and releases with Docker, GitHub Actions and Coolify."
+      "Build AI agents that answer customers by email, WhatsApp and Instagram, with every figure checked before a reply goes out.",
+      "Automate business email, including for an automotive client.",
+      "Connect products to business systems such as TallyPrime and Odoo, and to online payments.",
+      "Look after the servers and releases."
     ]
   },
   {
@@ -21,8 +21,8 @@
     "duration": "Oct 2026",
     "short": "Started on AI agent automation for business email.",
     "highlights": [
-      "Worked on AI agents that automate business email workflows, with LLMs, RAG and Redis.",
-      "Built CRM and Tally automations, tested with LLMs run locally, and worked on the web UI."
+      "Worked on AI agents that automate business email workflows.",
+      "Built CRM and Tally automations, and worked on the web pages."
     ]
   },
   {
@@ -33,7 +33,7 @@
     "duration": "May 2026 – Sep 2026",
     "short": "Products for real clients in Trichy, from the first call to the live site: a gym, a training centre and a contribution and loan system.",
     "highlights": [
-      "YWAM Trichy: contribution and loan management system with a client portal, SMS reminders, OCR payment-proof detection, Excel import/export and WhatsApp automation.",
+      "YWAM Trichy: contribution and loan management system with a client portal, SMS reminders, payment-proof reading, Excel import/export and WhatsApp automation.",
       "YWAM Trichy Tailoring Centre: management system with role-based access and a mobile-responsive UI.",
       "ALBO Fitness: full web and DNS setup, authentication email and search presence; a fitness calculator."
     ]

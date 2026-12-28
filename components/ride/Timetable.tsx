@@ -31,14 +31,13 @@ export default function Timetable() {
           <h3>All projects</h3>
           <table>
             <thead>
-              <tr><th scope="col">Project</th><th scope="col">What it does</th><th scope="col">Built with</th><th scope="col">Link</th></tr>
+              <tr><th scope="col">Project</th><th scope="col">What it does</th><th scope="col">Link</th></tr>
             </thead>
             <tbody>
               {projects.map((p) => (
                 <tr key={p.slug}>
                   <th scope="row"><Link href={`/projects/${p.slug}`}>{p.title}</Link><small>{p.category}</small></th>
                   <td>{p.description}</td>
-                  <td className="tech">{p.technologies.join(", ")}</td>
                   <td><a href={p.demo || p.github} target="_blank" rel="noopener" aria-label={`${p.title}: ${p.demo ? "live site" : "code"}`}>{p.demo ? "Live site" : "Code"}</a></td>
                 </tr>
               ))}

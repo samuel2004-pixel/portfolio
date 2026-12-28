@@ -223,8 +223,8 @@ export default function Ride() {
       skillAt = scene.skillAt;
       const data: RideData = {
         skills,
-        stops: stops.map((s) => ({ title: s.title, small: s.technologies.slice(0, 4).join("  ·  "), image: s.image, text: s.description, tags: s.technologies })),
-        boards: boards.map((b) => ({ title: b.title, text: b.description, tags: b.technologies })),
+        stops: stops.map((s) => ({ title: s.title, small: s.category, image: s.image, text: s.description })),
+        boards: boards.map((b) => ({ title: b.title, text: b.description })),
       };
       try {
         ride = scene.createRide(canvasRef.current!, data, show);
@@ -353,7 +353,6 @@ export default function Ride() {
             </div>
             <div className="about-stop">
               <p>{s.description}</p>
-              <p className="tech">{s.technologies.join(" · ")}</p>
             </div>
             <a className="button" href={s.demo || s.github} target="_blank" rel="noopener">
               {s.demo ? "Open the site" : "See the code"}
@@ -371,7 +370,7 @@ export default function Ride() {
               {boards.map((b) => (
                 <li key={b.slug}>
                   <a href={b.github} target="_blank" rel="noopener">{b.title}</a>
-                  <span>{b.technologies.join(" · ")}</span>
+                  {mode === "still" && <span>{b.description}</span>}
                 </li>
               ))}
             </ul>

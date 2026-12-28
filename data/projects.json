@@ -2,87 +2,81 @@
   {
     "slug": "modofx-reach", "title": "ModofX Reach", "category": "At ModofX", "stop": true,
     "description": "Answers customers by email, WhatsApp and Instagram from a company's own documents and live data. Every figure is checked, and the company's rules decide what a person sees first.",
-    "technologies": ["Python", "FastAPI", "RAG", "Temporal", "PostgreSQL", "React"],
     "github": "", "demo": "https://reach.modofx.com", "image": "/images/live/reach.jpg"
   },
   {
     "slug": "one-business", "title": "One Business", "category": "At ModofX", "stop": true,
     "description": "Runs shops, warehouses and an online store in one place, with a drag-and-drop website builder, delivery tracking on a map, and connections to Odoo and TallyPrime.",
-    "technologies": ["Django", "PostgreSQL", "Redis", "React", "TypeScript", "Docker"],
     "github": "", "demo": "https://commerce.modofx.com", "image": "/images/live/one-business.jpg"
   },
   {
     "slug": "x-one", "title": "|X| One", "category": "At ModofX", "stop": true,
     "description": "Reads supplier invoices with AI and sends the entries to TallyPrime. I worked on purchase orders, the sync with Tally and the links to Reach and One Business.",
-    "technologies": ["Next.js", "TypeScript", "Prisma", "PostgreSQL", "TallyPrime"],
     "github": "", "demo": "https://one.modofx.com", "image": ""
   },
   {
     "slug": "gora", "title": "GORA", "category": "Freelance", "stop": true,
     "description": "Online store for a streetwear shop in Thillai Nagar, Trichy. Sign-in by mobile or email code, WhatsApp order updates, invoices, reviews and an admin the owner runs alone.",
-    "technologies": ["Next.js", "Supabase", "WhatsApp Cloud API", "Razorpay", "Cloudflare"],
     "github": "", "demo": "https://gorafashion.men", "image": "/images/live/gora.jpg"
   },
   {
     "slug": "albo-fitness", "title": "ALBO Fitness", "category": "Freelance", "stop": true,
     "description": "Website for a gym in Trichy: the full web and DNS setup, authentication email, search presence, and a fitness calculator for members.",
-    "technologies": ["React", "Supabase", "Netlify", "SEO"],
     "github": "", "demo": "https://albo-fitness.com", "image": "/images/live/albo.jpg"
   },
   {
     "slug": "ywam-trichy", "title": "YWAM Trichy", "category": "Freelance", "stop": true,
     "description": "Two systems for one organisation: contributions and loans with a client portal, SMS reminders and payment-proof reading, and a management system for its tailoring centre.",
-    "technologies": ["React", "TypeScript", "Supabase", "OCR", "WhatsApp"],
     "github": "https://github.com/samuel2004-pixel/ywam-trichy-app", "demo": "", "image": ""
   },
   {
     "slug": "code-review-agent", "title": "Code Review Agent", "category": "Open source", "board": true,
     "description": "Listens for GitHub pull requests, reads the diff, runs lint and security scans as tools, and posts a written review back.",
-    "technologies": ["Python", "LangChain", "FastAPI"], "github": "https://github.com/samuel2004-pixel/code-review-agent", "demo": "", "image": ""
+    "github": "https://github.com/samuel2004-pixel/code-review-agent", "demo": "", "image": ""
   },
   {
     "slug": "data-analyst-agent", "title": "Data Analyst Agent", "category": "Open source", "board": true,
-    "description": "Upload a CSV or Excel file and the agent decides what to check, writes the Pandas code, draws the charts and explains what it found.",
-    "technologies": ["Python", "LangChain", "Pandas"], "github": "https://github.com/samuel2004-pixel/data-analyst-agent", "demo": "", "image": ""
+    "description": "Upload a CSV or Excel file and the agent decides what to check, writes the code, draws the charts and explains what it found.",
+    "github": "https://github.com/samuel2004-pixel/data-analyst-agent", "demo": "", "image": ""
   },
   {
     "slug": "meeting-transcription-agent", "title": "Meeting Transcription Agent", "category": "Open source", "board": true,
     "description": "Transcribes meetings, separates the speakers and writes a summary.",
-    "technologies": ["Whisper", "Pyannote", "LangChain", "Streamlit"], "github": "https://github.com/samuel2004-pixel/meeting-transcription-agent", "demo": "", "image": ""
+    "github": "https://github.com/samuel2004-pixel/meeting-transcription-agent", "demo": "", "image": ""
   },
   {
     "slug": "job-match-agent", "title": "Job Match Agent", "category": "Open source", "board": true,
     "description": "Matches candidates to job postings with retrieval over the job descriptions.",
-    "technologies": ["LangChain", "FAISS", "Streamlit"], "github": "https://github.com/samuel2004-pixel/job-match-agent", "demo": "", "image": ""
+    "github": "https://github.com/samuel2004-pixel/job-match-agent", "demo": "", "image": ""
   },
   {
     "slug": "lead-generation-agent", "title": "Lead Generation Agent", "category": "Open source",
     "description": "Finds decision-makers, adds business and research signals, and ranks each lead from 0 to 100.",
-    "technologies": ["Python", "LLMs", "AI Agents"], "github": "https://github.com/samuel2004-pixel/lead_generation_agent", "demo": "", "image": ""
+    "github": "https://github.com/samuel2004-pixel/lead_generation_agent", "demo": "", "image": ""
   },
   {
     "slug": "streaming-etl-pipeline", "title": "Streaming ETL Pipeline", "category": "Open source",
     "description": "A real-time data pipeline for streaming data.",
-    "technologies": ["PySpark", "Kafka", "Airflow"], "github": "https://github.com/samuel2004-pixel/streaming-etl-pipeline", "demo": "", "image": ""
+    "github": "https://github.com/samuel2004-pixel/streaming-etl-pipeline", "demo": "", "image": ""
   },
   {
     "slug": "langchain-chatbot", "title": "LangChain Chatbot", "category": "Open source",
     "description": "A chatbot that holds a conversation and answers from documents.",
-    "technologies": ["Python", "LangChain", "RAG"], "github": "https://github.com/samuel2004-pixel/chat-bot-langchain", "demo": "", "image": ""
+    "github": "https://github.com/samuel2004-pixel/chat-bot-langchain", "demo": "", "image": ""
   },
   {
     "slug": "ai-finance-bot", "title": "AI Finance Bot", "category": "Open source",
     "description": "A conversational assistant for finance questions.",
-    "technologies": ["Python", "LangChain", "LLMs"], "github": "https://github.com/samuel2004-pixel/finance-bot", "demo": "", "image": ""
+    "github": "https://github.com/samuel2004-pixel/finance-bot", "demo": "", "image": ""
   },
   {
     "slug": "ai-health-assistant", "title": "AI Health Assistant", "category": "Open source",
     "description": "Answers health questions with a language model in a simple interface.",
-    "technologies": ["Python", "LLMs", "Streamlit"], "github": "https://github.com/samuel2004-pixel/health-assistant-", "demo": "", "image": ""
+    "github": "https://github.com/samuel2004-pixel/health-assistant-", "demo": "", "image": ""
   },
   {
     "slug": "traffic-congestion-simulator", "title": "Traffic Congestion Simulator", "category": "Open source",
     "description": "Simulates freeway congestion and shows where traffic builds up.",
-    "technologies": ["Python", "Pandas", "Matplotlib"], "github": "https://github.com/samuel2004-pixel/traffic-Congestion-Simulator-for-Freeway-Corridors", "demo": "", "image": ""
+    "github": "https://github.com/samuel2004-pixel/traffic-Congestion-Simulator-for-Freeway-Corridors", "demo": "", "image": ""
   }
 ]

@@ -27,7 +27,6 @@ export default async function ProjectPage({ params }: Props) {
         <p className="kind">{project.category}</p>
         <h1>{project.title}</h1>
         <p className="text">{project.description}</p>
-        <p className="tech">{project.technologies.join(" · ")}</p>
         <div className="links">
           {project.demo && <a className="button" href={project.demo} target="_blank" rel="noopener">Open the site</a>}
           {project.github && <a className={project.demo ? undefined : "button"} href={project.github} target="_blank" rel="noopener">See the code</a>}

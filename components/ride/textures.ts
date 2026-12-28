@@ -131,7 +131,7 @@ export function stationBoard(name: string, small: string) {
   });
 }
 
-export function billboard(title: string, image: CanvasImageSource | null, body?: { text: string; tags: string[]; hue: string }) {
+export function billboard(title: string, image: CanvasImageSource | null, body?: { text: string; hue: string }) {
   return texture(1024, 720, (g, w, h) => {
     g.fillStyle = COLOR.ink;
     g.fillRect(0, 0, w, h);
@@ -146,12 +146,9 @@ export function billboard(title: string, image: CanvasImageSource | null, body?:
       g.fillStyle = COLOR.jasmine;
       g.textBaseline = "alphabetic";
       g.font = font(800, 92);
-      let y = wrap(g, title, 64, 150, w - 128, 94);
+      const y = wrap(g, title, 64, 150, w - 128, 94);
       g.font = font(500, 42);
-      y = wrap(g, body.text, 64, y + 4, w - 128, 54);
-      g.font = font(700, 36);
-      g.fillStyle = COLOR.zari;
-      wrap(g, body.tags.join("   "), 64, Math.max(y + 26, h - 120), w - 128, 44);
+      wrap(g, body.text, 64, y + 4, w - 128, 54);
     }
     g.fillStyle = COLOR.jasmine;
     g.textAlign = "center";
