@@ -10,7 +10,7 @@ import { createExaminer } from "./examiner";
 import { glide, Spring, WindowBlur } from "./motion";
 import * as T from "./textures";
 
-export type Stop = { title: string; tamil: string; small: string; image: string; text: string; tags: string[] };
+export type Stop = { title: string; small: string; image: string; text: string; tags: string[] };
 export type Board = { title: string; text: string; tags: string[] };
 export type RideData = { stops: Stop[]; boards: Board[]; skills: string[] };
 
@@ -295,26 +295,26 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
     right: [[0, 3.02, 1.05, 2.15], [-4.6, 3, 1.06, 1.98], [4.6, 3, 1.06, 1.98]], seatsLeft: full, seatsRight: full,
   });
 
-  sign(c0, [{ text: "NEXT  TRICHY  திருச்சி" }], 0.25, 0, 2.17, -6.93);
+  sign(c0, [{ text: "NEXT  TRICHY" }], 0.25, 0, 2.17, -6.93);
   sign(c1, [{ text: "JUDAH CODE" }], 0.25, 0, 2.17, -6.93);
   sign(c2, [{ text: "FREELANCE" }], 0.25, 0, 2.17, -6.93);
-  sign(c3, [{ text: "CHENNAI  சென்னை" }], 0.25, 0, 2.17, -6.93);
+  sign(c3, [{ text: "CHENNAI" }], 0.25, 0, 2.17, -6.93);
   sign(c0, [{ text: "ROSHAN EXPRESS" }], 0.34, -1.51, 2.56, 0, RIGHT);
 
   box(c0, new THREE.MeshBasicMaterial({ color: T.COLOR.zari }), 0.09, 0.012, 1.48, -1.4, 0.005, 0);
 
   // the running text over the windows
   const notices = [
-    "WELCOME ABOARD   நல்வரவு",
-    "TICKET PLEASE   டிக்கெட் காட்டுங்கள்",
-    "THANK YOU   நன்றி",
+    "WELCOME ABOARD",
+    "TICKET PLEASE",
+    "THANK YOU",
     "JUDAH CODE   AUG - OCT 2025",
     "FREELANCE   MAY - SEP 2026",
     "MODOFX   NOV 2026 - PRESENT",
-    ...data.stops.map((s) => `NEXT STATION  ${s.title.toUpperCase()}   அடுத்த நிலையம்  ${s.tamil}`),
-    "NEXT STATION  OPEN SOURCE   அடுத்த நிலையம்",
-    "PULL THE CHAIN TO STOP THE TRAIN   ரயிலை நிறுத்த சங்கிலியை இழுக்கவும்",
-    "YOUR STATION   உங்கள் நிலையம்",
+    ...data.stops.map((s) => `NEXT STATION  ${s.title.toUpperCase()}`),
+    "NEXT STATION  OPEN SOURCE",
+    "PULL THE CHAIN TO STOP THE TRAIN",
+    "YOUR STATION",
   ].map((text) => {
     const n = T.ticker(text);
     n.tex.repeat.x = 13.2 / (0.17 * n.aspect);
@@ -382,11 +382,11 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
     c.textBaseline = "middle";
     c.fillStyle = T.COLOR.zari;
     for (const y of [70, H - 70]) c.fillRect(70, y - 7, W - 140, 14);
-    T.fitText(c, "வணக்கம்", 800, 440, W - 420);
-    c.fillText("வணக்கம்", W / 2, 440);
+    T.fitText(c, "Welcome", 800, 440, W - 420);
+    c.fillText("Welcome", W / 2, 440);
     c.fillStyle = T.COLOR.jasmine;
     c.font = T.font(700, 150);
-    c.fillText("Welcome aboard", W / 2, 800);
+    c.fillText("aboard the Roshan Express", W / 2, 800);
   });
 
   const loader = new THREE.ImageLoader();
@@ -511,7 +511,7 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
   for (const x of [-6.2, -2.8]) box(platform, dark, 0.04, 0.5, 0.04, x, 3.85, -1.2);
 
   let shop = 0;
-  const stall = (z: number, color: string, tamil: string, english: string, goods: (g: CanvasRenderingContext2D, w: number, h: number) => void, menu: string[]) => {
+  const stall = (z: number, color: string, name: string, goods: (g: CanvasRenderingContext2D, w: number, h: number) => void, menu: string[]) => {
     const front = T.texture(900, 800, (g, w, h) => {
       g.fillStyle = "#ffdf9e";
       g.fillRect(0, 0, w, h);
@@ -522,8 +522,8 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
       g.fillStyle = T.COLOR.jasmine;
       g.textAlign = "center";
       g.textBaseline = "middle";
-      T.fitText(g, tamil, 800, 96, w - 60);
-      g.fillText(tamil, w / 2, 70);
+      T.fitText(g, name, 800, 96, w - 60);
+      g.fillText(name, w / 2, 70);
     });
     const side = std(color, 0.7);
     const wall = T.texture(512, 752, (g, w, h) => {
@@ -558,10 +558,8 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
       g.fillStyle = T.COLOR.jasmine;
       g.textAlign = "center";
       g.textBaseline = "middle";
-      T.fitText(g, tamil, 800, 150, w - 70);
-      g.fillText(tamil, w / 2, 135);
-      T.fitText(g, english, 700, 66, w - 70);
-      g.fillText(english, w / 2, 262);
+      T.fitText(g, name, 800, 150, w - 80);
+      g.fillText(name, w / 2, h / 2 + 8);
     });
     later(plane(platform, lit(s), 1.0, 0.81, -6.85, 2.62, z + 1.4).material, at - 0.12);
   };
@@ -578,10 +576,10 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
     }
     void h;
   };
-  stall(1.5, "#a3221c", "டீ கடை", "TEA", shelf(["#c3342b", "#e8b64c", "#f7f1df", "#8a4a20"], 8), ["டீ", "காபி", "வடை", "பஜ்ஜி"]);
-  stall(-5, "#1d6b45", "பூ", "FLOWERS", shelf(["#ffffff", "#ffb02e", "#e2467a", "#fff3b0"], 22), ["மல்லி", "ரோஜா", "சாமந்தி"]);
-  stall(-11.5, "#234b9b", "புத்தகம்", "BOOKS", shelf(["#0f8f95", "#7a1238", "#e8b64c", "#31558f", "#2f7d4e"], 2), ["கதை", "கவிதை", "அறிவியல்"]);
-  stall(-18, "#8b4a12", "இட்லி", "TIFFIN", shelf(["#fffdf5", "#e6d3a8", "#c9771b"], 20), ["இட்லி", "தோசை", "பொங்கல்"]);
+  stall(1.5, "#a3221c", "TEA", shelf(["#c3342b", "#e8b64c", "#f7f1df", "#8a4a20"], 8), ["Tea", "Coffee", "Vada", "Bajji"]);
+  stall(-5, "#1d6b45", "FLOWERS", shelf(["#ffffff", "#ffb02e", "#e2467a", "#fff3b0"], 22), ["Jasmine", "Rose", "Marigold"]);
+  stall(-11.5, "#234b9b", "BOOKS", shelf(["#0f8f95", "#7a1238", "#e8b64c", "#31558f", "#2f7d4e"], 2), ["Stories", "Poetry", "Science"]);
+  stall(-18, "#8b4a12", "TIFFIN", shelf(["#fffdf5", "#e6d3a8", "#c9771b"], 20), ["Idli", "Dosa", "Pongal"]);
   const totem = T.texture(420, 900, (g, w, h) => {
     g.fillStyle = "#f6efdc";
     g.fillRect(0, 0, w, h);
@@ -613,7 +611,7 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
   });
   box(platform, dark, 0.98, 2.1, 0.12, -5.95, 1.05, -3.6);
   later(plane(platform, lit(totem), 0.93, 2.0, -5.95, 1.05, -3.53).material, 3.2);
-  plane(platform, lit(T.stationBoard("சென்னை", "CHENNAI", "Tamil Nadu")), 2.0, 1.0, -5.4, 2.0, -24);
+  plane(platform, lit(T.stationBoard("CHENNAI", "Tamil Nadu")), 2.0, 1.0, -5.4, 2.0, -24);
 
   const flareTex = T.texture(256, 256, (g) => {
     const r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
@@ -624,7 +622,7 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
     g.fillRect(0, 0, 256, 256);
   });
   // the rest of the train, seen only from outside: it arrives, goes by and slows down
-  const sides = ["ROSHAN EXPRESS", "CHENNAI  சென்னை"].map((name) => lit(T.coachSide(name)));
+  const sides = ["ROSHAN EXPRESS", "CHENNAI"].map((name) => lit(T.coachSide(name)));
   const shell = add(train, new THREE.Group(), 0, 0, 0);
   for (let k = 0; k < 5; k++) plane(shell, sides[k % 2], 15, 3.55, -1.478, 1.025, 8 + k * 15, RIGHT);
   const front = add(train, new THREE.Group(), 0, 0, 0);
@@ -846,7 +844,7 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
     plane(g, lit(view, "#ffffff", true), 36.8, 7.86, 15 + (k % 2) * 0.5, 3.3, k < data.stops.length ? -5.4 : 0, RIGHT);
     if (k < data.stops.length) {
       const s = data.stops[k];
-      const b = standing(g, T.stationBoard(s.tamil, s.title.toUpperCase(), s.small), 2.9, 1.45, 1.52, -1.72);
+      const b = standing(g, T.stationBoard(s.title.toUpperCase(), s.small), 2.9, 1.45, 1.52, -1.72);
       const add2 = (img: HTMLImageElement | null) => {
         if (gone) return;
         const v = standing(g, T.billboard(s.title, img, { text: s.text, tags: s.tags, hue: "#0c5a60" }), 3.15, 2.21, 1.98, 1.68, 4.7);
@@ -861,7 +859,7 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
         standing(g, T.billboard(b.title, null, { text: b.text, tags: b.tags, hue: hues[i % 4] }), 1.72, 1.21, i % 2 ? 2.25 : 1.45, (i - (data.boards.length - 1) / 2) * 1.82));
       wide.push(row);
     } else {
-      wide.push([standing(g, T.stationBoard("உங்கள் திட்டம்", "YOUR PROJECT", "Stops here on request"), 3.2, 1.6, 1.6, -1.6)]);
+      wide.push([standing(g, T.stationBoard("YOUR PROJECT", "Stops here on request"), 3.2, 1.6, 1.6, -1.6)]);
       add(g, ink, 5.6, 0, 1.5);
     }
   }

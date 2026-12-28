@@ -25,7 +25,6 @@ export default function Timetable() {
       <div className="inner">
         <header>
           <h2>The full timetable</h2>
-          <p lang="ta">முழு அட்டவணை</p>
         </header>
 
         <div className="projects">

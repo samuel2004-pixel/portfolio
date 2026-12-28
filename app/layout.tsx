@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Anek_Tamil } from "next/font/google";
+import { Anek_Latin } from "next/font/google";
 import personal from "@/data/personal.json";
 import "./globals.css";
 
-// one typeface for the page and for every sign in the station, in English and Tamil
-const sign = Anek_Tamil({ variable: "--font-sign", subsets: ["latin", "tamil"] });
+// one typeface for the page and for every sign in the station
+const sign = Anek_Latin({ variable: "--font-sign", subsets: ["latin"] });
 
 const title = "Samuel Roshan | AI Solution Engineer, Chennai";
 const description =

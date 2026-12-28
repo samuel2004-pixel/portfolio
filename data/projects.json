@@ -1,36 +1,36 @@
 [
   {
-    "slug": "modofx-reach", "title": "ModofX Reach", "tamil": "ரீச்", "category": "At ModofX", "stop": true,
+    "slug": "modofx-reach", "title": "ModofX Reach", "category": "At ModofX", "stop": true,
     "description": "Answers customers by email, WhatsApp and Instagram from a company's own documents and live data. Every figure is checked, and the company's rules decide what a person sees first.",
     "technologies": ["Python", "FastAPI", "RAG", "Temporal", "PostgreSQL", "React"],
     "github": "", "demo": "https://reach.modofx.com", "image": "/images/live/reach.jpg"
   },
   {
-    "slug": "one-business", "title": "One Business", "tamil": "ஒன் பிசினஸ்", "category": "At ModofX", "stop": true,
+    "slug": "one-business", "title": "One Business", "category": "At ModofX", "stop": true,
     "description": "Runs shops, warehouses and an online store in one place, with a drag-and-drop website builder, delivery tracking on a map, and connections to Odoo and TallyPrime.",
     "technologies": ["Django", "PostgreSQL", "Redis", "React", "TypeScript", "Docker"],
     "github": "", "demo": "https://commerce.modofx.com", "image": "/images/live/one-business.jpg"
   },
   {
-    "slug": "x-one", "title": "|X| One", "tamil": "எக்ஸ் ஒன்", "category": "At ModofX", "stop": true,
+    "slug": "x-one", "title": "|X| One", "category": "At ModofX", "stop": true,
     "description": "Reads supplier invoices with AI and sends the entries to TallyPrime. I worked on purchase orders, the sync with Tally and the links to Reach and One Business.",
     "technologies": ["Next.js", "TypeScript", "Prisma", "PostgreSQL", "TallyPrime"],
     "github": "", "demo": "https://one.modofx.com", "image": ""
   },
   {
-    "slug": "gora", "title": "GORA", "tamil": "கோரா", "category": "Freelance", "stop": true,
+    "slug": "gora", "title": "GORA", "category": "Freelance", "stop": true,
     "description": "Online store for a streetwear shop in Thillai Nagar, Trichy. Sign-in by mobile or email code, WhatsApp order updates, invoices, reviews and an admin the owner runs alone.",
     "technologies": ["Next.js", "Supabase", "WhatsApp Cloud API", "Razorpay", "Cloudflare"],
     "github": "", "demo": "https://gorafashion.men", "image": "/images/live/gora.jpg"
   },
   {
-    "slug": "albo-fitness", "title": "ALBO Fitness", "tamil": "ஆல்போ ஃபிட்னஸ்", "category": "Freelance", "stop": true,
+    "slug": "albo-fitness", "title": "ALBO Fitness", "category": "Freelance", "stop": true,
     "description": "Website for a gym in Trichy: the full web and DNS setup, authentication email, search presence, and a fitness calculator for members.",
     "technologies": ["React", "Supabase", "Netlify", "SEO"],
     "github": "", "demo": "https://albo-fitness.com", "image": "/images/live/albo.jpg"
   },
   {
-    "slug": "ywam-trichy", "title": "YWAM Trichy", "tamil": "திருச்சி", "category": "Freelance", "stop": true,
+    "slug": "ywam-trichy", "title": "YWAM Trichy", "category": "Freelance", "stop": true,
     "description": "Two systems for one organisation: contributions and loans with a client portal, SMS reminders and payment-proof reading, and a management system for its tailoring centre.",
     "technologies": ["React", "TypeScript", "Supabase", "OCR", "WhatsApp"],
     "github": "https://github.com/samuel2004-pixel/ywam-trichy-app", "demo": "", "image": ""

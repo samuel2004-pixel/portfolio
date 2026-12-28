@@ -40,8 +40,8 @@ const windowOf = (i: number): [number, number] =>
 
 /** What the ticket examiner says, and from when to when. */
 const lines = [
-  { from: 1.17, to: 1.36, en: "Ticket, please.", ta: "டிக்கெட் காட்டுங்கள்." },
-  { from: 1.88, to: 2.12, en: "Come, this way.", ta: "இந்தப் பக்கம் வாங்க." },
+  { from: 1.17, to: 1.36, en: "Ticket, please." },
+  { from: 1.88, to: 2.12, en: "Come, this way." },
 ];
 
 const ids: Record<number, string> = { 1: "about", 2: "experience", 5: "skills", [FIRST_STOP]: "projects", [CONTACT]: "contact" };
@@ -216,14 +216,14 @@ export default function Ride() {
       const [scene, tex] = await Promise.all([
         import("./scene"),
         import("./textures"),
-        ...[500, 600, 700, 800].flatMap((w) => [document.fonts.load(`${w} 40px ${name}`, "Ab"), document.fonts.load(`${w} 40px ${name}`, "சென்னை")]),
+        ...[500, 600, 700, 800].map((w) => document.fonts.load(`${w} 40px ${name}`, "Ab")),
       ]);
       if (stopped) return;
       tex.setSignFont(name);
       skillAt = scene.skillAt;
       const data: RideData = {
         skills,
-        stops: stops.map((s) => ({ title: s.title, tamil: s.tamil!, small: s.technologies.slice(0, 4).join("  ·  "), image: s.image, text: s.description, tags: s.technologies })),
+        stops: stops.map((s) => ({ title: s.title, small: s.technologies.slice(0, 4).join("  ·  "), image: s.image, text: s.description, tags: s.technologies })),
         boards: boards.map((b) => ({ title: b.title, text: b.description, tags: b.technologies })),
       };
       try {
@@ -298,9 +298,9 @@ export default function Ride() {
 
       <canvas ref={canvasRef} className="stage" data-ready={ready || undefined} aria-hidden="true" />
       <div className="shade" aria-hidden="true" />
-      {mode === "ride" && !ready && <p className="waiting" role="status"><span lang="ta">ரயில் வருகிறது</span> Your train is arriving</p>}
+      {mode === "ride" && !ready && <p className="waiting" role="status">Your train is arriving</p>}
       {lines.map((l) => (
-        <p key={l.en} className="say" data-say aria-hidden="true" style={{ opacity: 0 }}>{l.en}<span lang="ta">{l.ta}</span></p>
+        <p key={l.en} className="say" data-say aria-hidden="true" style={{ opacity: 0 }}>{l.en}</p>
       ))}
 
       <main id="top">
@@ -387,7 +387,6 @@ export default function Ride() {
               setTimeout(() => go(document.getElementById(ids[CONTACT])!), 420);
             }}>
               Pull the chain
-              <small lang="ta">சங்கிலியை இழுங்கள்</small>
             </button>
           </>
         ))}

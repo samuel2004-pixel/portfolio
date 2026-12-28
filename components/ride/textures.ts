@@ -113,8 +113,8 @@ export function wrap(g: CanvasRenderingContext2D, text: string, x: number, y: nu
   return y + line;
 }
 
-/** The yellow platform name board, in Tamil and English. */
-export function stationBoard(tamil: string, english: string, small: string) {
+/** The yellow platform name board. */
+export function stationBoard(name: string, small: string) {
   return texture(1024, 512, (g, w, h) => {
     g.fillStyle = COLOR.board;
     g.fillRect(0, 0, w, h);
@@ -124,12 +124,10 @@ export function stationBoard(tamil: string, english: string, small: string) {
     g.fillStyle = "#141109";
     g.textAlign = "center";
     g.textBaseline = "middle";
-    fitText(g, tamil, 700, 150, w - 120);
-    g.fillText(tamil, w / 2, 150);
-    fitText(g, english, 800, 138, w - 120);
-    g.fillText(english, w / 2, 304);
-    fitText(g, small, 600, 44, w - 120);
-    g.fillText(small, w / 2, 424);
+    fitText(g, name, 800, 190, w - 130);
+    g.fillText(name, w / 2, 222);
+    fitText(g, small, 600, 50, w - 130);
+    g.fillText(small, w / 2, 390);
   });
 }
 
@@ -190,13 +188,11 @@ export function drawTicket(g: CanvasRenderingContext2D, w: number, h: number, pu
   g.textAlign = "left";
   g.fillText("ROSHAN EXPRESS", 44, 60);
   g.textAlign = "right";
-  g.fillText("ரோஷன் எக்ஸ்பிரஸ்", w - 44, 60);
+  g.fillText("SEASON TICKET", w - 44, 60);
   g.fillStyle = "#2a1019";
   g.textAlign = "left";
   g.font = font(800, 92);
-  g.fillText("Samuel Roshan", 44, 218);
-  g.font = font(600, 48);
-  g.fillText("சாமுவேல் ரோஷன்", 44, 298);
+  g.fillText("Samuel Roshan", 44, 244);
   g.font = font(600, 40);
   g.fillStyle = COLOR.silk;
   g.fillText("AI Solution Engineer", 44, 366);
@@ -381,7 +377,7 @@ function flyover(g: CanvasRenderingContext2D, w: number, h: number, deck: string
 /** Accounts and paper: a street of shops under a purple evening. */
 const bazaar: Scene = (g, w, h) => {
   const r = rand(31);
-  const names = ["பில்", "INVOICE", "கணக்கு", "LEDGER", "வரவு", "TALLY", "செலவு", "ORDERS"];
+  const names = ["BILLS", "INVOICE", "ACCOUNTS", "LEDGER", "INCOME", "TALLY", "EXPENSES", "ORDERS"];
   for (let i = 0; i < 9; i++) {
     const x = 20 + i * 226;
     const bh = 240 + r() * 180;
@@ -898,8 +894,8 @@ export const chainTag = () =>
     g.fillStyle = "#fff6e3";
     g.textAlign = "center";
     g.textBaseline = "middle";
-    fitText(g, "இழு  PULL", 800, 120, w - 90);
-    g.fillText("இழு  PULL", w / 2, h / 2 + 8);
+    fitText(g, "PULL", 800, 120, w - 90);
+    g.fillText("PULL", w / 2, h / 2 + 8);
   });
 
 /** What moves at each stop, in the order of STOPS. */
