@@ -192,7 +192,7 @@ export function drawTicket(g: CanvasRenderingContext2D, w: number, h: number, pu
   g.fillText("Samuel Roshan", 44, 244);
   g.font = font(600, 40);
   g.fillStyle = COLOR.silk;
-  g.fillText("AI Solution Engineer", 44, 366);
+  g.fillText("B.Tech, AI & Data Science", 44, 366);
   g.textAlign = "right";
   g.fillText("Trichy  to  Chennai", w - 44, 366);
   g.strokeStyle = "#d9c39a";
