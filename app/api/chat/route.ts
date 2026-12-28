@@ -1,3 +1,4 @@
+import { ThinkingLevel } from "@google/genai";
 import { NextRequest, NextResponse } from "next/server";
 
 import { ai } from "@/lib/llm/openaiClient";
@@ -27,6 +28,11 @@ export async function POST(req: NextRequest) {
     const result = await ai.models.generateContent({
       model: "gemini-3.6-flash",
       contents: prompt,
+      config: {
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        // Gemini often answers "busy" for a moment: try again before giving up.
+        httpOptions: { retryOptions: { attempts: 4, initialDelay: 1 } },
+      },
     });
 
     const reply =
