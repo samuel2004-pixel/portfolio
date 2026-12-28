@@ -28,8 +28,8 @@ export async function POST(req: NextRequest) {
       model: "gemini-3.5-flash-lite",
       contents: prompt,
       config: {
-        // Gemini often answers "busy" for a moment: try again before giving up.
-        httpOptions: { timeout: 8000, retryOptions: { attempts: 3, initialDelay: 1 } },
+        // Gemini often answers "busy" for a moment: try again before giving up. It refuses a limit under 10 s.
+        httpOptions: { timeout: 10_000, retryOptions: { attempts: 2, initialDelay: 1 } },
       },
     });
 
