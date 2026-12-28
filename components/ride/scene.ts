@@ -6,13 +6,15 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { createExaminer } from "./examiner";
+import { glide, Spring, WindowBlur } from "./motion";
 import * as T from "./textures";
 
 export type Stop = { title: string; tamil: string; small: string; image: string; text: string; tags: string[] };
 export type Board = { title: string; text: string; tags: string[] };
 export type RideData = { stops: Stop[]; boards: Board[]; skills: string[] };
 
-/** Chapters along the scroll: 0 platform, 1 about, 2-4 experience, 5 skills, then one per stop, open source, contact. */
+/** Chapters along the scroll: 0 platform, 1 about, 2-4 experience, 5 skills, then one per stop, open source, the alarm chain, contact. */
 export const FIRST_STOP = 6;
 const COACH = 15;
 const SEAT = -52; // where the visitor sits by the window
@@ -30,25 +32,28 @@ export function skillAt(u: number, count: number) {
   return k - 0.5 + smooth(0.0, 0.5, s + 0.5 - k) * 0.5 + smooth(0.62, 1, s + 0.5 - k) * 0.5;
 }
 
-/** How far along the stops the train is; rests at each one and moves in between. */
-function stopAt(u: number) {
-  const v = u - FIRST_STOP;
-  const k = Math.floor(v);
-  return k + smooth(0.74, 1, v - k);
+const GAP = 30; // metres between two stops
+/** How far down the line the train is, in metres; it rests at each stop, and crosses a long tunnel before the last. */
+function lineAt(stops: number) {
+  const keys: number[][] = [];
+  for (let k = 0; k <= stops; k++) keys.push([k - (k ? 0.02 : 0), k * GAP], [k + 0.68, k * GAP]);
+  const end = stops * GAP;
+  keys.push([stops + 1.05, end + 22], [stops + 1.72, end + 52], [stops + 2.04, end + 90]);
+  return glide(keys);
 }
 
-type Key = [number, [number, number, number], [number, number, number]];
-const CAMERA: Key[] = [
+/** When, where the camera is, and what it looks at. */
+const CAMERA: [number, number[], number[]][] = [
   [0, [-4.7, 1.55, 9], [-3.7, 1.85, -10]],
-  [0.36, [-4.6, 1.55, 7], [-3.7, 1.8, -10]],
-  [0.62, [-4.7, 1.45, -6.6], [-1, 1.35, -7]],
+  [0.3, [-4.65, 1.55, 7.6], [-3.6, 1.8, -10]],
+  [0.6, [-4.75, 1.45, -6.4], [-1, 1.35, -7]],
   [0.78, [-3, 1.45, -7], [1, 1.35, -7]],
   [0.9, [-1.3, 1.5, -7], [1.3, 1.4, -8.4]],
   [1.02, [-0.2, 1.5, -5.6], [0.1, 1.42, -13]],
   [1.2, [0, 1.5, -4.4], [0, 1.4, -12]],
-  [1.84, [0, 1.5, -4.6], [0, 1.4, -12]],
-  [2.0, [0, 1.5, -14], [0, 1.45, -24]],
-  [2.28, [-0.75, 1.5, -20.2], [1.5, 1.45, -23.2]],
+  [1.88, [0, 1.5, -4.6], [0, 1.4, -12]],
+  [2.06, [0, 1.5, -14], [0, 1.45, -24]],
+  [2.3, [-0.75, 1.5, -20.2], [1.5, 1.45, -23.2]],
   [2.76, [-0.75, 1.5, -20.9], [1.5, 1.45, -23.2]],
   [3.0, [0, 1.5, -29.4], [0, 1.45, -40]],
   [3.28, [0.75, 1.5, -35.2], [-1.5, 1.45, -38.2]],
@@ -59,8 +64,9 @@ const CAMERA: Key[] = [
   [5.02, [-0.65, 1.42, SEAT], [1.45, 1.42, SEAT]],
   [99, [-0.65, 1.42, SEAT], [1.45, 1.42, SEAT]],
 ];
+const cameraPath = glide(CAMERA.map(([u, p, l]) => [u, ...p, ...l]));
 
-export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: number) => void) {
+export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: number, time: number) => void) {
   const lite = window.innerWidth < 820 || matchMedia("(pointer: coarse)").matches || (navigator.hardwareConcurrency || 8) <= 4;
   const renderer = new THREE.WebGLRenderer({ canvas: el, antialias: lite, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(devicePixelRatio, lite ? 1.5 : 1.75));
@@ -77,7 +83,8 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.26;
   pmrem.dispose();
-  scene.add(new THREE.HemisphereLight("#f1efff", "#4a403c", 1.05));
+  const daylight = new THREE.HemisphereLight("#f1efff", "#4a403c", 0.85);
+  scene.add(daylight);
 
   /* ---------- small helpers ---------- */
   const std = (color: string, roughness = 0.6, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
@@ -92,14 +99,16 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
   };
   const box = (p: THREE.Object3D, m: THREE.Material, w: number, h: number, d: number, x: number, y: number, z: number) =>
     add(p, new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m), x, y, z);
-  const plane = (p: THREE.Object3D, m: THREE.Material, w: number, h: number, x: number, y: number, z: number, ry = 0) =>
+  const plane = <M extends THREE.Material>(p: THREE.Object3D, m: M, w: number, h: number, x: number, y: number, z: number, ry = 0) =>
     add(p, new THREE.Mesh(new THREE.PlaneGeometry(w, h), m), x, y, z, ry);
   const sign = (p: THREE.Object3D, lines: Parameters<typeof T.ledBoard>[0], height: number, x: number, y: number, z: number, ry = 0) => {
     const b = T.ledBoard(lines);
     const m = lit(b.tex);
-    m.color.multiplyScalar(2.1);
+    m.color.multiplyScalar(1.45);
     return plane(p, m, height * b.aspect, height, x, y, z, ry);
   };
+  const part = (p: THREE.Object3D, geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, ry = 0) =>
+    add(p, new THREE.Mesh(geo, m), x, y, z, ry);
   const LEFT = Math.PI / 2; // faces +x
   const RIGHT = -Math.PI / 2; // faces -x
 
@@ -132,12 +141,29 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
   const SIDE: Hole[] = [[-3.9, 3.4, 1.06, 1.98], [3.9, 3.4, 1.06, 1.98]];
   const straps: { mesh: THREE.InstancedMesh; bands: THREE.InstancedMesh; spots: THREE.Vector3[]; group: THREE.Group }[] = [];
   const doorLeaves: THREE.Object3D[] = [];
-  const strapMat = std("#cfcfc8", 0.5);
+  const doorGlow = new THREE.MeshBasicMaterial({ color: "#000" });
+  const strapMat = std("#a9acae", 0.38, 0.35);
+
+  const tickers: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[] = [];
+  const shineMat = new THREE.MeshBasicMaterial({
+    map: T.texture(128, 8, (c, w, h) => {
+      for (const x of [0.28, 0.72]) {
+        const r = c.createLinearGradient((x - 0.2) * w, 0, (x + 0.2) * w, 0);
+        r.addColorStop(0, "rgba(255,246,226,0)");
+        r.addColorStop(0.5, "rgba(255,246,226,1)");
+        r.addColorStop(1, "rgba(255,246,226,0)");
+        c.fillStyle = r;
+        c.fillRect(0, 0, w, h);
+      }
+    }),
+    transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false,
+  });
 
   function coach(i: number, o: { wall: string; seat: string; left: Hole[]; right: Hole[]; seatsLeft: [number, number][]; seatsRight: [number, number][] }) {
     const g = add(train, new THREE.Group(), 0, 0, -COACH * i - 7);
     const wall = std(o.wall, 0.55);
-    const outside = std("#cfd3d6", 0.3, 0.55);
+    const paint = std(o.seat, 0.6);
+    const outside = std("#c3c8cd", 0.5, 0.35);
     for (const [x, holes] of [[-1.38, o.left], [1.46, o.right]] as const) {
       add(g, new THREE.Mesh(new THREE.ExtrudeGeometry(wallShape(holes as Hole[], 0, 2.36), { depth: 0.08, bevelEnabled: false }), wall), x, 0, 0, RIGHT);
     }
@@ -177,6 +203,20 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
       for (const s of [-1, 1]) box(g, dark, 0.1 + (k % 2) * 0.05, 2.1, 0.18, s * 0.72, 1.02, -7.1 - k * 0.2);
     box(g, dark, 1.5, 0.1, 1.05, 0, 2.05, -7.5);
 
+    // the lower half of each end is painted in the coach's own colour
+    for (const z of [6.965, -6.965])
+      for (const x of [-1, 1]) box(g, paint, 0.7, 0.98, 0.012, x * 1.0, 0.49, z);
+    for (const x of [-1.365, 1.365]) box(g, paint, 0.012, 0.98, 13.9, x, 0.49, 0).visible = i > 0 || x > 0;
+    // the lights shine back from the floor
+    const shine = plane(g, shineMat, 1.9, 13.6, 0, 0.004, 0);
+    shine.rotation.x = -Math.PI / 2;
+    for (const x of [-1.33, 1.33]) {
+      const t = plane(g, lit(null), 13.2, 0.17, x, 2.235, 0, x < 0 ? LEFT : RIGHT);
+      tickers.push(t);
+    }
+    const bottle = add(g, new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.26, 6, 16), std("#c4221c", 0.3)), 0.88, 0.95, -6.86);
+    box(bottle, dark, 0.05, 0.07, 0.05, 0, 0.22, 0);
+
     // seats
     const count = [...o.seatsLeft, ...o.seatsRight].reduce((n, [a, b]) => n + Math.floor((b - a) / 0.52), 0);
     const seatMat = std(o.seat, 0.42);
@@ -206,15 +246,16 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
     for (const x of [-0.88, 0.88]) {
       const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 13.6, 10), chrome);
       rail.rotation.x = Math.PI / 2;
-      add(g, rail, x, 2.1, 0);
+      add(g, rail, x, 2.09, 0);
       rail.rotation.x = Math.PI / 2;
       for (let z = -6.2; z < 6.4; z += 0.9) {
         const poster = (i === 1 && x > 0) || (i > 1 && x < 0);
-        const view = i === 3 && x > 0;
-        if (!(poster && z > -3.8 && z < 2.6) && !(view && Math.abs(z) < 1.9)) spots.push(new THREE.Vector3(x, 2.1, z));
+        if (!(poster && z > -3.8 && z < 2.6)) spots.push(new THREE.Vector3(x, 2.09, z));
       }
     }
-    const ring = new THREE.TorusGeometry(0.088, 0.013, 8, 24);
+    // a rounded triangle, as in the local trains
+    const grip = new THREE.CatmullRomCurve3([[0, 0.086], [-0.034, 0.062], [-0.084, -0.042], [-0.066, -0.07], [0.066, -0.07], [0.084, -0.042], [0.034, 0.062]].map(([a, b]) => new THREE.Vector3(a, b, 0)), true, "centripetal");
+    const ring = new THREE.TubeGeometry(grip, 44, 0.0105, 8, true);
     ring.rotateY(Math.PI / 2);
     ring.translate(0, -0.23, 0);
     const band = new THREE.BoxGeometry(0.008, 0.14, 0.03);
@@ -223,6 +264,8 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
     const bands = new THREE.InstancedMesh(band, dark, spots.length);
     mesh.frustumCulled = bands.frustumCulled = false;
     g.add(mesh, bands);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    bands.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     straps.push({ mesh, bands, spots, group: g });
 
     // doors
@@ -232,7 +275,10 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
         const leaf = add(g, new THREE.Group(), x, 1.02, s * 0.375);
         box(leaf, steel, 0.05, 2.0, 0.74, 0, 0, 0);
         box(leaf, std("#0c1016", 0.1, 0.4), 0.06, 0.86, 0.48, 0, 0.42, 0);
-        if (i === 0 && x < 0) doorLeaves.push(leaf);
+        if (i === 0 && x < 0) {
+          doorLeaves.push(leaf);
+          box(leaf, doorGlow, 0.056, 2.0, 0.022, 0, 0, -s * 0.362);
+        }
         leaf.userData.side = s;
       }
     }
@@ -254,6 +300,37 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
   sign(c2, [{ text: "FREELANCE" }], 0.25, 0, 2.17, -6.93);
   sign(c3, [{ text: "CHENNAI  சென்னை" }], 0.25, 0, 2.17, -6.93);
   sign(c0, [{ text: "ROSHAN EXPRESS" }], 0.34, -1.51, 2.56, 0, RIGHT);
+
+  box(c0, new THREE.MeshBasicMaterial({ color: T.COLOR.zari }), 0.09, 0.012, 1.48, -1.4, 0.005, 0);
+
+  // the running text over the windows
+  const notices = [
+    "WELCOME ABOARD   நல்வரவு",
+    "TICKET PLEASE   டிக்கெட் காட்டுங்கள்",
+    "THANK YOU   நன்றி",
+    "JUDAH CODE   AUG - OCT 2025",
+    "FREELANCE   MAY - SEP 2026",
+    "MODOFX   NOV 2026 - PRESENT",
+    ...data.stops.map((s) => `NEXT STATION  ${s.title.toUpperCase()}   அடுத்த நிலையம்  ${s.tamil}`),
+    "NEXT STATION  OPEN SOURCE   அடுத்த நிலையம்",
+    "PULL THE CHAIN TO STOP THE TRAIN   ரயிலை நிறுத்த சங்கிலியை இழுக்கவும்",
+    "YOUR STATION   உங்கள் நிலையம்",
+  ].map((text) => {
+    const n = T.ticker(text);
+    n.tex.repeat.x = 13.2 / (0.17 * n.aspect);
+    const m = lit(n.tex);
+    m.color.multiplyScalar(1.3);
+    return { ...n, m };
+  });
+  tickers.forEach((t) => (t.material = notices[0].m));
+  const noticeAt = (u: number) => {
+    if (u < 1.24) return 0;
+    if (u < 1.7) return 1;
+    if (u < 2) return 2;
+    if (u < 5) return Math.floor(u) + 1;
+    const k = u < FIRST_STOP ? 0 : Math.floor(u - FIRST_STOP + 0.32);
+    return 6 + Math.min(k, data.stops.length + 2);
+  };
 
   // posters, one per job
   const poster = (g: THREE.Group, side: 1 | -1, w: number, z: number, bg: string, draw: (c: CanvasRenderingContext2D, w: number, h: number) => void) => {
@@ -339,40 +416,9 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
     }
   };
 
-  // the robot ticket examiner
-  const robot = new THREE.Group();
-  train.add(robot);
-  const cloth = std(T.COLOR.silkDark, 0.7);
-  const shell = std("#f3f1ea", 0.25, 0.1);
-  const gold = std(T.COLOR.zari, 0.3, 0.8);
-  const part = (p: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number) => add(p, new THREE.Mesh(geo, mat), x, y, z);
-  part(robot, new RoundedBoxGeometry(0.5, 0.62, 0.3, 4, 0.1), cloth, 0, 1.03, 0);
-  part(robot, new RoundedBoxGeometry(0.53, 0.2, 0.32, 4, 0.08), cloth, 0, 0.76, 0);
-  for (const y of [1.18, 1.05, 0.92]) part(robot, new THREE.SphereGeometry(0.018, 10, 8), gold, 0, y, 0.155);
-  box(robot, gold, 0.14, 0.05, 0.01, 0.14, 1.2, 0.155);
-  const strapBelt = box(robot, std("#6d4222", 0.8), 0.05, 0.78, 0.01, 0, 1.04, 0.158);
-  strapBelt.rotation.z = 0.62;
-  part(robot, new RoundedBoxGeometry(0.1, 0.2, 0.26, 3, 0.03), std("#6d4222", 0.8), -0.32, 0.72, 0.02);
-  part(robot, new THREE.CylinderGeometry(0.06, 0.07, 0.1, 16), steel, 0, 1.38, 0);
-  const head = add(robot, new THREE.Group(), 0, 1.58, 0);
-  part(head, new RoundedBoxGeometry(0.38, 0.32, 0.32, 5, 0.12), shell, 0, 0, 0);
-  part(head, new RoundedBoxGeometry(0.31, 0.2, 0.03, 4, 0.014), std("#0a0d14", 0.15), 0, -0.01, 0.155);
-  const eyes = [-0.07, 0.07].map((x) => part(head, new RoundedBoxGeometry(0.035, 0.07, 0.01, 3, 0.005), glow(T.COLOR.sea, 1.4), x, 0.01, 0.175));
-  const smile = part(head, new THREE.TorusGeometry(0.035, 0.007, 8, 16, Math.PI), glow(T.COLOR.sea, 1.4), 0, -0.045, 0.175);
-  smile.rotation.z = Math.PI;
-  for (const x of [-0.2, 0.2]) part(head, new THREE.CylinderGeometry(0.05, 0.05, 0.04, 20).rotateZ(Math.PI / 2), gold, x, 0, 0);
-  part(head, new THREE.CylinderGeometry(0.24, 0.2, 0.09, 32), cloth, 0, 0.2, 0);
-  part(head, new THREE.CylinderGeometry(0.202, 0.202, 0.04, 32), gold, 0, 0.145, 0);
-  part(head, new THREE.CylinderGeometry(0.2, 0.2, 0.015, 32, 1, false, -1.1, 2.2), dark, 0, 0.13, 0.05);
-  const limb = (x: number, y: number, len: number, mat: THREE.Material, tip: THREE.Material, foot = false) => {
-    const g = add(robot, new THREE.Group(), x, y, 0);
-    part(g, new THREE.CapsuleGeometry(foot ? 0.075 : 0.06, len, 6, 12), mat, 0, -len / 2, 0);
-    if (foot) part(g, new RoundedBoxGeometry(0.15, 0.08, 0.26, 3, 0.03), dark, 0, -len - 0.07, 0.04);
-    else part(g, new THREE.SphereGeometry(0.066, 16, 12), tip, 0, -len - 0.05, 0);
-    return g;
-  };
-  const arms = [limb(-0.31, 1.26, 0.44, cloth, shell), limb(0.31, 1.26, 0.44, cloth, shell)];
-  const legs = [limb(-0.13, 0.7, 0.54, cloth, dark, true), limb(0.13, 0.7, 0.54, cloth, dark, true)];
+  const examiner = createExaminer();
+  const man = examiner.group;
+  train.add(man);
 
   // the season ticket, held up to the visitor
   const ticketCanvas = T.canvas(1080, 580, (c, w, h) => T.drawTicket(c, w, h, 0));
@@ -382,6 +428,28 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
   const ticket = new THREE.Mesh(new THREE.PlaneGeometry(0.93, 0.5), new THREE.MeshBasicMaterial({ map: ticketTex, transparent: true, alphaTest: 0.4 }));
   camera.add(ticket);
   let punched = 0;
+  const holes = Array.from({ length: 5 }, (_, i) => new THREE.Vector3(((44 + 198.4 * (i + 0.5)) / 1080 - 0.5) * 0.93, (0.5 - 522 / 580) * 0.5, 0.01));
+  // the little discs the punch leaves
+  const chads = holes.map(() => {
+    const c = new THREE.Mesh(new THREE.CircleGeometry(0.017, 16), new THREE.MeshBasicMaterial({ color: T.COLOR.jasmine, side: THREE.DoubleSide }));
+    c.visible = false;
+    camera.add(c);
+    return { mesh: c, age: 9 };
+  });
+
+  // the alarm chain hangs from the ceiling at the edge of the view all the way, until it is needed
+  const alarm = new THREE.Group();
+  camera.add(alarm);
+  const LINKS = 17;
+  const linkGeo = new THREE.TorusGeometry(0.0125, 0.0036, 8, 18);
+  linkGeo.scale(1, 1.55, 1);
+  const links = Array.from({ length: LINKS }, (_, i) => part(alarm, linkGeo, chrome, 0, 0, 0, i % 2 ? Math.PI / 2 : 0));
+  const tag = new THREE.Group();
+  alarm.add(tag);
+  part(tag, new RoundedBoxGeometry(0.17, 0.056, 0.024, 4, 0.012), std("#cf2a2a", 0.35), 0, -0.028, 0);
+  plane(tag, lit(T.chainTag()), 0.15, 0.047, 0, -0.028, 0.0125);
+  const swing = new Spring(0, 26, 1.1);
+  const tug = new Spring(0, 160, 9);
 
   /* ---------- the platform ---------- */
   const platform = new THREE.Group();
@@ -426,16 +494,23 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
   box(platform, std("#dfe3e6", 0.6), 0.12, 0.02, 78, -1.98, 0.004, -25);
   box(platform, std("#12141b", 0.9), 14, 0.1, 78, -8, 4.1, -25);
   box(platform, std("#1b1e27", 0.9), 0.2, 4.2, 78, -12.5, 2, -25);
+  const tubes = Array.from({ length: 13 }, () => glow("#000"));
   for (let k = 0; k < 13; k++) {
-    box(platform, strip, 0.14, 0.05, 3.4, -5.9, 3.95, 8 - k * 5);
-    box(platform, strip, 0.14, 0.05, 3.4, -3.1, 3.95, 8 - k * 5);
+    box(platform, tubes[k], 0.14, 0.05, 3.4, -5.9, 3.95, 8 - k * 5);
+    box(platform, tubes[k], 0.14, 0.05, 3.4, -3.1, 3.95, 8 - k * 5);
     box(platform, std("#262a35", 0.8), 14, 0.22, 0.16, -8, 3.95, 5.6 - k * 5);
   }
-  add(scene, new THREE.PointLight("#ffd9a0", 6, 12, 1.5), -5.4, 2.4, 1);
-  add(scene, new THREE.PointLight("#cfe6ff", 7, 16, 1.5), -4, 3.2, -9);
-  const nameBoard = sign(platform, [{ text: "SAMUEL ROSHAN", rows: 20 }, { text: "AI ENGINEER, CHENNAI", color: "#aebbd4", rows: 15 }], 1.62, -4.45, 2.92, -1.2);
+  const shopLight = add(scene, new THREE.PointLight("#ffd9a0", 0, 12, 1.5), -5.4, 2.4, 1);
+  const headlight = add(scene, new THREE.PointLight("#fff0d2", 0, 30, 1.3), -4, 3.2, -9);
+  /** Everything on the platform that lights up, with the second it does so. */
+  const switches: { m: THREE.MeshBasicMaterial; at: number; full: THREE.Color }[] = [];
+  const later = (m: THREE.MeshBasicMaterial, at: number) => switches.push({ m, at, full: m.color.clone() });
+  tubes.forEach((m, k) => switches.push({ m, at: 2.35 + k * 0.05, full: new THREE.Color("#fffaf0").multiplyScalar(1.35) }));
+  const nameBoard = sign(platform, [{ text: "SAMUEL ROSHAN", rows: 26 }, { text: "AI ENGINEER, CHENNAI", color: "#c4d0ea", rows: 20 }], 1.62, -4.45, 2.92, -1.2);
+  later(nameBoard.material, 2.75);
   for (const x of [-6.2, -2.8]) box(platform, dark, 0.04, 0.5, 0.04, x, 3.85, -1.2);
 
+  let shop = 0;
   const stall = (z: number, color: string, tamil: string, english: string, goods: (g: CanvasRenderingContext2D, w: number, h: number) => void, menu: string[]) => {
     const front = T.texture(900, 800, (g, w, h) => {
       g.fillStyle = "#ffdf9e";
@@ -468,7 +543,11 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
       g.fillRect(0, 0, w, h);
     });
     const top = std("#20242c", 0.9);
-    const b = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.5, 2.9), [lit(front, "#ffffff"), side, top, top, lit(wall), side]);
+    const [shelves, menuWall] = [lit(front), lit(wall)];
+    const b = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.5, 2.9), [shelves, side, top, top, menuWall, side]);
+    const at = 3.0 + shop++ * 0.24;
+    later(shelves, at);
+    later(menuWall, at);
     add(platform, b, -8.1, 1.25, z);
     const s = T.texture(420, 340, (g, w, h) => {
       g.fillStyle = color;
@@ -484,7 +563,7 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
       T.fitText(g, english, 700, 66, w - 70);
       g.fillText(english, w / 2, 262);
     });
-    plane(platform, lit(s), 1.0, 0.81, -6.85, 2.62, z + 1.4);
+    later(plane(platform, lit(s), 1.0, 0.81, -6.85, 2.62, z + 1.4).material, at - 0.12);
   };
   const shelf = (hues: string[], r: number) => (g: CanvasRenderingContext2D, w: number, h: number) => {
     for (let y = 0; y < 4; y++) {
@@ -533,39 +612,9 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
     });
   });
   box(platform, dark, 0.98, 2.1, 0.12, -5.95, 1.05, -3.6);
-  plane(platform, lit(totem), 0.93, 2.0, -5.95, 1.05, -3.53);
+  later(plane(platform, lit(totem), 0.93, 2.0, -5.95, 1.05, -3.53).material, 3.2);
   plane(platform, lit(T.stationBoard("சென்னை", "CHENNAI", "Tamil Nadu")), 2.0, 1.0, -5.4, 2.0, -24);
 
-  // the train rushing in: long streaks of light
-  const streak = (seed: number) => {
-    const t = T.texture(1024, 256, (g, w, h) => {
-      let s = seed;
-      const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-      for (let i = 0; i < 130; i++) {
-        const y = r() * h;
-        const x = r() * w;
-        const len = 200 + r() * 800;
-        const near = Math.abs(y / h - 0.42);
-        const hue = near < 0.2 ? `255,248,232` : r() > 0.5 ? "232,182,76" : r() > 0.5 ? "210,40,96" : "53,208,186";
-        for (const off of [0, -w]) {
-          const grd = g.createLinearGradient(x + off, 0, x + off + len, 0);
-          grd.addColorStop(0, `rgba(${hue},0)`);
-          grd.addColorStop(0.5, `rgba(${hue},${near < 0.2 ? 0.55 : 0.8})`);
-          grd.addColorStop(1, `rgba(${hue},0)`);
-          g.fillStyle = grd;
-          g.fillRect(x + off, y, len, near < 0.2 ? 5 + r() * 10 : 1 + r() * 3);
-        }
-      }
-    });
-    t.wrapS = THREE.RepeatWrapping;
-    t.repeat.set(1.6, 1);
-    return t;
-  };
-  const streaks = [11, 97].map((s, k) => {
-    const m = new THREE.MeshBasicMaterial({ map: streak(s), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-    plane(platform, m, 90, 3.1, -1.52 - k * 0.1, 1.2, -30, RIGHT);
-    return m;
-  });
   const flareTex = T.texture(256, 256, (g) => {
     const r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
     r.addColorStop(0, "rgba(255,250,235,1)");
@@ -574,9 +623,49 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
     g.fillStyle = r;
     g.fillRect(0, 0, 256, 256);
   });
-  const flare = new THREE.Sprite(new THREE.SpriteMaterial({ map: flareTex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
-  flare.scale.setScalar(4);
-  platform.add(flare);
+  // the rest of the train, seen only from outside: it arrives, goes by and slows down
+  const sides = ["ROSHAN EXPRESS", "CHENNAI  சென்னை"].map((name) => lit(T.coachSide(name)));
+  const shell = add(train, new THREE.Group(), 0, 0, 0);
+  for (let k = 0; k < 5; k++) plane(shell, sides[k % 2], 15, 3.55, -1.478, 1.025, 8 + k * 15, RIGHT);
+  const front = add(train, new THREE.Group(), 0, 0, 0);
+  const faceMat = lit(T.trainFront(), "#8d8d8d", true);
+  plane(front, faceMat, 2.98, 3.55, 0.01, 1.025, 0);
+  const lamp = (x: number, y: number, size: number) => {
+    const l = new THREE.Sprite(new THREE.SpriteMaterial({ map: flareTex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+    l.scale.setScalar(size);
+    return add(front, l, x, y, 0.2);
+  };
+
+  // when it goes by too fast to see, its bands are smeared into light
+  const streaks = [11, 97].map((seed, k) => {
+    const t = T.rushing(seed);
+    t.repeat.set(1.3, 1);
+    const m = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: k ? THREE.AdditiveBlending : THREE.NormalBlending });
+    if (!k) m.color.multiplyScalar(1.15);
+    plane(platform, m, 100, 3.1, -1.5 - k * 0.03, 1.2, -30, RIGHT);
+    return m;
+  });
+  const flares = [lamp(0, 2.62, 3.2), lamp(-1.02, 0.02, 0.9), lamp(1.02, 0.02, 0.9)];
+  const rays = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: T.texture(512, 512, (g) => {
+      g.translate(256, 256);
+      for (let i = 0; i < 46; i++) {
+        const len = 90 + ((i * 97) % 160);
+        const grd = g.createLinearGradient(0, 0, len, 0);
+        grd.addColorStop(0, "rgba(255,240,212,.34)");
+        grd.addColorStop(1, "rgba(255,240,212,0)");
+        g.fillStyle = grd;
+        g.rotate(Math.PI * 2 * 0.381966);
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.lineTo(len, -3 - (i % 4) * 2);
+        g.lineTo(len, 3 + (i % 3) * 2);
+        g.fill();
+      }
+    }),
+    blending: THREE.AdditiveBlending, transparent: true, depthWrite: false,
+  }));
+  add(front, rays, 0, 2.62, 0.25);
 
   /* ---------- outside the windows ---------- */
   const city = [T.cityStrip(3), T.cityStrip(19)];
@@ -607,12 +696,13 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
   land.rotation.x = -Math.PI / 2;
   const line = new THREE.Group();
   outdoors.add(line);
-  const GAP = 30;
   const total = data.stops.length + 2;
+  const along = (k: number) => (k < total - 1 ? k * GAP : (total - 2) * GAP + 90);
+  const reach = along(total - 1) + 34;
   const postMat = new THREE.MeshBasicMaterial({ color: "#1b1e26" });
-  const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, 4.6, 0.09), postMat, total * 3 + 3);
-  const lamps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.07, 1.5), strip, total * 3 + 3);
-  const rails = new THREE.InstancedMesh(new THREE.BoxGeometry(0.03, 0.9, 0.03), postMat, total * GAP * 2);
+  const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, 4.6, 0.09), postMat, Math.ceil(reach / 10));
+  const lamps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.07, 1.5), strip, posts.count);
+  const rails = new THREE.InstancedMesh(new THREE.BoxGeometry(0.03, 0.9, 0.03), postMat, Math.ceil(reach * 2));
   const mm = new THREE.Matrix4();
   for (let i = 0; i < posts.count; i++) {
     const z = SEAT + 18 - i * 10;
@@ -622,14 +712,121 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
   for (let i = 0; i < rails.count; i++) rails.setMatrixAt(i, mm.makeTranslation(7, 0.1, SEAT + 15 - i * 0.5));
   posts.frustumCulled = lamps.frustumCulled = rails.frustumCulled = false;
   line.add(posts, lamps, rails);
-  box(line, postMat, 0.05, 0.06, total * GAP, 7, 0.56, SEAT + 15 - (total * GAP) / 2);
-  box(line, new THREE.MeshBasicMaterial({ color: "#6d7076" }), 3.4, 0.6, total * GAP + 40, 5.2, -0.6, SEAT + 15 - (total * GAP) / 2);
-  box(line, new THREE.MeshBasicMaterial({ color: "#e0a92c" }), 0.3, 0.02, total * GAP + 40, 3.8, -0.29, SEAT + 15 - (total * GAP) / 2);
+  box(line, postMat, 0.05, 0.06, reach, 7, 0.56, SEAT + 15 - reach / 2);
+  box(line, new THREE.MeshBasicMaterial({ color: "#6d7076" }), 3.4, 0.6, reach + 40, 5.2, -0.6, SEAT + 15 - reach / 2);
+  box(line, new THREE.MeshBasicMaterial({ color: "#e0a92c" }), 0.3, 0.02, reach + 40, 3.8, -0.29, SEAT + 15 - reach / 2);
+
+  // between two stops the train goes through a tunnel
+  const bore = lit(T.texture(512, 256, (g, w, h) => {
+    const r = g.createLinearGradient(0, 0, 0, h);
+    r.addColorStop(0, "#17181d");
+    r.addColorStop(0.5, "#34343a");
+    r.addColorStop(1, "#191a1f");
+    g.fillStyle = r;
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "rgba(0,0,0,.35)";
+    for (let x = 0; x < w; x += 128) g.fillRect(x, 0, 5, h);
+    g.fillRect(0, 150, w, 4);
+    g.fillRect(0, 170, w, 3);
+  }));
+  bore.map!.wrapS = THREE.RepeatWrapping;
+  bore.map!.repeat.x = 4;
+  for (let k = 0; k < total - 1; k++) {
+    const last = k === total - 2;
+    const from = along(k) + 8.5;
+    const to = along(k + 1) - (last ? 13 : 8.5);
+    box(line, bore, 0.1, 7, to - from, 3.25, 1.4, SEAT - (from + to) / 2);
+    if (!last) box(line, strip, 0.05, 0.1, 1.4, 3.15, 2.1, SEAT - (from + to) / 2);
+  }
+  const tunnelLamps = [0, 1, 2].map(() => box(outdoors, strip, 0.05, 0.11, 1.5, 3.12, 2.02, SEAT));
+
+  const tube = glow("#fff4d8", 1.5);
+  const life = new Map<T.Floater, THREE.MeshBasicMaterial>();
+  const alive: { mesh: THREE.Mesh; kind: T.Floater; seed: number; stop: number }[] = [];
+  const liven = (g: THREE.Object3D, stop: number, kinds: T.Floater[]) => {
+    for (let i = 0; i < 13; i++) {
+      const kind = kinds[i % kinds.length];
+      if (!life.has(kind)) {
+        const m = lit(T.floater(kind), "#ffffff", true);
+        m.side = THREE.DoubleSide;
+        m.depthWrite = false;
+        if (kind === "bubble") m.color.multiplyScalar(1.5);
+        if (kind === "spark" || kind === "car") {
+          m.blending = THREE.AdditiveBlending;
+          m.color.multiplyScalar(1.6);
+        }
+        life.set(kind, m);
+      }
+      const size = { bubble: 0.72, mail: 0.46, paper: 0.58, kite: 0.95, bird: 0.42, spark: 0.3, car: 0.55 }[kind];
+      alive.push({ mesh: plane(g, life.get(kind)!, size, size, 8, 2, 0, RIGHT), kind, seed: (i * 0.618034 + stop * 0.27) % 1, stop });
+    }
+  };
+  const fract = (x: number) => x - Math.floor(x);
+  function moveLife(time: number, near: number) {
+    for (const { mesh, kind, seed, stop } of alive) {
+      if (Math.abs(stop - near) > 0.9) continue;
+      const wide = seed * 7.3;
+      const p = mesh.position;
+      if (kind === "bubble" || kind === "mail" || kind === "paper" || kind === "spark") {
+        const f = fract(seed + time * (kind === "spark" ? 0.16 : 0.055));
+        p.set(7.5 + fract(wide) * 5, 0.6 + f * 4.6, (fract(wide * 3.7) - 0.5) * 13 + Math.sin(time * 0.5 + seed * 20) * 0.4);
+        mesh.scale.setScalar(Math.min(1, f * 8, (1 - f) * 5));
+        mesh.rotation.x = Math.sin(time * 0.7 + seed * 30) * (kind === "bubble" ? 0.12 : 0.55);
+        mesh.rotation.y = RIGHT + (kind === "paper" || kind === "mail" ? Math.sin(time * 0.9 + seed * 12) * 0.9 : 0);
+      } else if (kind === "car") {
+        const dir = seed > 0.5 ? 1 : -1;
+        p.set(14.6, 0.98 + (dir > 0 ? 0.1 : 0), dir * (fract(seed * 5 + time * 0.035) * 32 - 16));
+        mesh.scale.set(dir, 1, 1);
+      } else if (kind === "kite") {
+        p.set(10 + fract(wide) * 2, 2.9 + fract(wide * 2.3) * 1.8 + Math.sin(time * 0.6 + seed * 9) * 0.22, (fract(wide * 3.7) - 0.5) * 13 + Math.sin(time * 0.43 + seed * 17) * 0.6);
+        mesh.rotation.x = Math.sin(time * 1.1 + seed * 14) * 0.25;
+      } else {
+        p.set(9 + fract(wide) * 3, 3 + fract(wide * 2.3) * 1.6 + Math.sin(time + seed * 9) * 0.12, fract(seed + time * 0.022) * 18 - 9);
+        mesh.scale.y = 0.65 + Math.sin(time * 7 + seed * 40) * 0.55;
+      }
+    }
+  }
+
+  // "your project" is drawn on the beach while you look: a page and a phone, line by line
+  const plan: [number[], number[]][] = [];
+  const outline = (z0: number, y0: number, z1: number, y1: number, x = 0) => {
+    const c = [[x, y0, z0], [x, y0, z1], [x, y1, z1], [x, y1, z0]];
+    c.forEach((q, i) => plan.push([q, c[(i + 1) % 4]]));
+  };
+  outline(-1.7, 0.7, 1.7, 2.95);
+  outline(-1.7, 0.7, 1.7, 2.95, 0.7);
+  for (const [z, y] of [[-1.7, 0.7], [1.7, 0.7], [-1.7, 2.95], [1.7, 2.95]]) plan.push([[0, y, z], [0.7, y, z]]);
+  plan.push([[0, 2.65, -1.7], [0, 2.65, 1.7]], [[0, 0.7, -0.95], [0, 2.65, -0.95]]);
+  for (let i = 0; i < 4; i++) plan.push([[0, 2.35 - i * 0.28, -1.55], [0, 2.35 - i * 0.28, -1.1]]);
+  for (let i = 0; i < 3; i++) outline(-0.75 + i * 0.8, 1.85, -0.09 + i * 0.8, 2.42);
+  for (let i = 0; i < 7; i++) plan.push([[0, 0.9, -0.65 + i * 0.3], [0, 1.1 + [0.12, 0.25, 0.2, 0.4, 0.34, 0.52, 0.6][i], -0.65 + i * 0.3]]);
+  outline(1.35, 0.55, 2.2, 2.05, -0.5);
+  plan.push([[-0.5, 1.88, 1.35], [-0.5, 1.88, 2.2]], [[-0.5, 0.8, 1.5], [-0.5, 0.8, 2.05]]);
+  for (const z of [-1.4, 1.4]) plan.push([[0.35, 0.7, z], [0.35, -0.6, z]]);
+  const ink = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: "#0c5f86" }), plan.length);
+  ink.frustumCulled = false;
+  let drawn = 0;
+  const [from, to, mid] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  function drawPlan() {
+    plan.forEach(([a, b], i) => {
+      const f = smooth(0, 0.4, drawn - i * 0.045);
+      from.fromArray(a);
+      to.fromArray(b).lerp(from, 1 - f);
+      mid.addVectors(from, to).multiplyScalar(0.5);
+      to.sub(from);
+      const w = f > 0 ? 0.022 : 0;
+      ink.setMatrixAt(i, mm.compose(mid, quatId, v3b.set(Math.abs(to.x) + w, Math.abs(to.y) + w, Math.abs(to.z) + w)));
+    });
+    ink.instanceMatrix.needsUpdate = true;
+  }
+  const quatId = new THREE.Quaternion();
+  const v3b = new THREE.Vector3();
 
   const holders: THREE.Group[] = [];
   const wide: THREE.Object3D[][] = [];
   const standing = (g: THREE.Object3D, map: THREE.Texture, w: number, h: number, y: number, z: number, x = 4.6) => {
     const o = add(g, new THREE.Group(), x, y, z);
+    box(o, tube, 0.05, 0.045, w * 0.9, -0.12, h / 2 + 0.13, 0);
     box(o, postMat, 0.08, h + 0.12, w + 0.12, 0.06, 0, 0);
     for (const s of [-1, 1]) box(o, postMat, 0.09, 3, 0.09, 0.1, -h / 2 - 1.45, s * w * 0.36);
     plane(o, lit(map), w, h, 0, 0, 0, RIGHT);
@@ -637,8 +834,9 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
   };
   const stopScenes = T.STOPS;
   for (let k = 0; k < total; k++) {
-    const g = add(line, new THREE.Group(), 0, 0, SEAT - k * GAP);
+    const g = add(line, new THREE.Group(), 0, 0, SEAT - along(k));
     holders.push(g);
+    liven(g, k, T.LIFE[Math.min(k, T.LIFE.length - 1)]);
     const theme = stopScenes[Math.min(k, stopScenes.length - 1)];
     // the landmark rises over the name board, so it sits left of the middle
     const view = T.landmark(theme.scene);
@@ -664,6 +862,7 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
       wide.push(row);
     } else {
       wide.push([standing(g, T.stationBoard("உங்கள் திட்டம்", "YOUR PROJECT", "Stops here on request"), 3.2, 1.6, 1.6, -1.6)]);
+      add(g, ink, 5.6, 0, 1.5);
     }
   }
 
@@ -678,12 +877,19 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
     { title: "|X| One", sub: "Invoices into TallyPrime", hue: "#31558f" },
   ]);
 
+  // rain on the window, until the morning
+  const drops = plane(c3, lit(T.rain(), "#ffffff", true), 3.0, 1.1, 1.4, 1.6, 0, RIGHT);
+  drops.material.depthWrite = false;
+  drops.renderOrder = 5;
+
   /* ---------- drawing ---------- */
   let composer: EffectComposer | null = null;
+  const blur = new WindowBlur(camera);
   if (!lite) {
-    composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { samples: 4, type: THREE.HalfFloatType }));
+    composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { samples: 4, type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(4, 4) }));
     composer.addPass(new RenderPass(scene, camera));
-    composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.26, 0.5, 1.02));
+    composer.addPass(blur);
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.34, 0.55, 1.0));
     composer.addPass(new OutputPass());
   }
 
@@ -705,6 +911,8 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
     const last = wide.find((w) => w.length === 1)?.[0];
     last?.position.set(4.6, portrait ? 1.7 : 1.6, portrait ? 0 : -1.6);
     last?.scale.setScalar(portrait ? 0.74 : 1);
+    ink.position.set(portrait ? 6.4 : 5.6, portrait ? 0.9 : 0, portrait ? 0 : 1.5);
+    ink.scale.setScalar(portrait ? 0.62 : 1);
     nameBoard.scale.setScalar(portrait ? 0.74 : 1);
     nameBoard.position.x = portrait ? -4.25 : -4.45;
   }
@@ -723,74 +931,133 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
 
   let target = 0;
   let u = 0;
+  const travel = new Spring(0, 90, 19); // follows the scroll with weight and no overshoot
+  const lean = new Spring(0, 34, 3.4); // handles and passengers when the train speeds up or brakes
   let raf = 0;
   let paused = false;
   let last = performance.now();
-  let born = last;
+  let time = 0;
+  let rehearsing = false;
   let slow = 0;
+  let lineSpeed = 0;
+  const was = { line: 0, passing: 0, man: -14 };
+  let walked = 0;
+  let walking = 0;
+  let turn = 0;
+  let ticking = 0;
+  const lineTo = lineAt(total - 2);
+  const view: number[] = [];
+  const one1: number[] = [];
   const pos = new THREE.Vector3();
   const look = new THREE.Vector3();
-  const v3 = new THREE.Vector3();
   const mat = new THREE.Matrix4();
   const quat = new THREE.Quaternion();
   const axis = new THREE.Vector3(1, 0, 0);
   const one = new THREE.Vector3(1, 1, 1);
   const colA = new THREE.Color();
   const colB = new THREE.Color();
+  const tip = new THREE.Vector3();
+  const PUNCH_TO_WRIST = new THREE.Vector3(-0.02, -0.168, 0.012);
+
+  /** A tube light coming on: a blink, a gap, a blink, then steady. */
+  const flicker = (t: number) => (t < 0 ? 0 : t < 0.06 ? 0.9 : t < 0.15 ? 0.08 : t < 0.2 ? 0.7 : t < 0.27 ? 0.2 : 1);
 
   function draw(now: number) {
     raf = requestAnimationFrame(draw);
     if (paused) return;
-    const dt = Math.min(0.1, (now - last) / 1000);
+    const dt = Math.min(0.1, Math.max(0.001, (now - last) / 1000));
     last = now;
-    const time = (now - born) / 1000;
-    u += (target - u) * (1 - Math.exp(-dt * 7));
-    if (Math.abs(target - u) < 0.0004) u = target;
+    // counted in drawn frames, so a hiccup never skips part of the arrival
+    time += Math.min(dt, 0.04);
+    u = travel.step(target, dt);
+    if (Math.abs(target - u) < 0.0002 && Math.abs(travel.speed) < 0.001) u = travel.value = target;
 
     // camera along its path
-    let i = 0;
-    while (CAMERA[i + 1][0] <= u) i++;
-    const [ua, pa, la] = CAMERA[i];
-    const [ub, pb, lb] = CAMERA[i + 1];
-    const t = smooth(ua, ub, u);
-    pos.set(...pa).lerp(v3.set(...pb), t);
-    look.set(...la).lerp(v3.set(...lb), t);
+    cameraPath(u, view);
+    pos.set(view[0], view[1], view[2]);
+    look.set(view[3], view[4], view[5]);
     const seated = smooth(4.8, 5.02, u);
     const riding = smooth(0.95, 1.1, u);
     if (portrait) {
       // a phone holds the text below, so the view looks a little lower
-      look.y -= 0.26 * seated + 1.5 * smooth(1.2, 1.4, u) * (1 - smooth(1.84, 2, u));
+      look.y -= 0.26 * seated + 0.95 * smooth(1.2, 1.4, u) * (1 - smooth(1.84, 2, u));
     } else if (camera.aspect < 1.7) pos.x -= Math.min(0.7, 1.5 * (1.78 / camera.aspect) ** 0.9 - 1.5) * seated;
-    pos.y += Math.sin(time * 5.1) * 0.0035 * riding;
-    pos.x += Math.sin(time * 1.7) * 0.006 * riding;
+    const steps = riding * (1 - seated);
+    pos.y += Math.sin(time * 5.1) * 0.003 * riding + Math.sin(pos.z * 4.4) * 0.011 * steps;
+    pos.x += Math.sin(time * 1.7) * 0.006 * riding + Math.sin(pos.z * 2.2) * 0.008 * steps;
+    pos.z -= lean.value * 0.09 * seated;
     camera.position.copy(pos);
     camera.lookAt(look);
-    camera.rotation.z += Math.sin(time * 1.3) * 0.0022 * riding;
+    camera.rotation.z += Math.sin(time * 1.3) * 0.002 * riding + lean.value * 0.055 * seated;
 
-    // arrival, stop, doors
-    const passingIn = u < 1.15;
-    platform.visible = passingIn;
+    // the arrival: one light in the dark, the train, then the station wakes up
+    const early = u < 0.3;
+    const wake = early ? smooth(2.3, 3.1, time) : 1;
+    platform.visible = u < 1.15;
     nameBoard.visible = pos.z > 2.6;
     if (mirror) mirror.visible = u < 0.8;
-    const rush = smooth(0.7, 1.7, time) * (1 - smooth(0.36, 0.56, u));
+    for (const s of switches) s.m.color.copy(s.full).multiplyScalar(early ? flicker(time - s.at) : 1);
+    daylight.intensity = 0.05 + 0.8 * wake;
+    scene.environmentIntensity = 0.03 + 0.23 * wake;
+    shopLight.intensity = 6 * (early ? smooth(3.0, 3.4, time) : 1);
+    const arriving = early && time < 2.6;
+    front.visible = arriving;
+    shell.visible = arriving || (u > 0.26 && u < 0.7);
+    for (const c of [c0, c1, c2, c3]) c.visible = u > 0.26;
+    const rush = (early ? smooth(1.55, 2.05, time) : 1) * (1 - smooth(0.4, 0.56, u));
     streaks.forEach((m, k) => {
-      m.opacity = rush * (k ? 0.6 : 0.5);
-      m.map!.offset.x -= dt * (k ? 2.1 : 3.2) * (0.25 + rush);
+      m.opacity = rush * (k ? 0.35 : 0.94);
+      m.map!.offset.x -= dt * (k ? 2.3 : 1.7) * (0.3 + rush);
     });
-    const come = smooth(0, 1.5, time);
-    flare.position.set(-1.7, 1.3, -78 + come * 70);
-    flare.material.opacity = (1 - smooth(1.2, 1.8, time)) * 0.9;
-    flare.scale.setScalar(3 + come * 5);
-    train.visible = u > 0.4;
-    train.position.z = (1 - smooth(0.4, 0.6, u)) * 9;
-    const open = smooth(0.64, 0.76, u) * (1 - smooth(0.98, 1.1, u));
+    if (arriving) {
+      const t = clamp(time / 2.15);
+      const z = THREE.MathUtils.lerp(-95, 30, t ** 2.6);
+      train.position.z = 0;
+      front.position.z = z;
+      shell.position.z = z - 75.5;
+      const shine = 0.5 + 0.5 * smooth(0, 0.5, time);
+      flares.forEach((f, k) => {
+        f.material.opacity = shine;
+        f.scale.setScalar((k ? 0.55 : 1.9) + smooth(-60, 6, z) * (k ? 0.5 : 2.2));
+      });
+      rays.scale.setScalar(5 + smooth(-60, 6, z) * 7);
+      rays.material.opacity = shine * 0.8;
+      rays.material.rotation = time * 0.12;
+      faceMat.color.setScalar(0.1 + smooth(-60, 0, z) * 0.5);
+      sides.forEach((m) => m.color.setScalar(0.25 + smooth(-50, 6, z) * 0.6));
+      headlight.position.set(-2.6, 2.2, Math.min(z + 3, 12));
+      headlight.intensity = 30 * smooth(-60, -8, z) * (1 - smooth(2.05, 2.4, time));
+    } else {
+      headlight.position.set(-4, 3.2, -9);
+      headlight.intensity = 4.5 * wake;
+      shell.position.z = 0;
+      sides.forEach((m) => m.color.setScalar(0.85));
+      // it slows down beside the visitor and stops with its door in front
+      const t = clamp((u - 0.27) / 0.35);
+      train.position.z = -62 * (1 - t) ** 2.4;
+    }
+    const open = smooth(0.63, 0.76, u) * (1 - smooth(0.98, 1.1, u));
     doorLeaves.forEach((d) => (d.position.z = d.userData.side * (0.375 + open * 0.72)));
+    doorGlow.color.set(T.COLOR.zari).multiplyScalar(1.7 * smooth(0.6, 0.64, u) * (1 - smooth(0.98, 1.05, u)));
+
+    // how fast the world goes by
+    const outside = u > FIRST_STOP - 0.2;
+    const inTunnel = smooth(total - 2 + FIRST_STOP + 0.8, total - 1 + FIRST_STOP + 0.05, u) * (1 - smooth(total + FIRST_STOP - 0.26, total + FIRST_STOP - 0.12, u));
+    lineTo(u - FIRST_STOP, one1);
+    const metres = outside ? one1[0] : 0;
+    const speed = outside ? (metres - was.line) / dt : 0;
+    was.line = metres;
+    const smoothSpeed = lineSpeed + (speed - lineSpeed) * (1 - Math.exp(-dt * 14));
+    const push = THREE.MathUtils.clamp((smoothSpeed - lineSpeed) / dt, -60, 60);
+    lineSpeed = smoothSpeed;
+    lean.step(0, dt, -push * 0.16);
+    lean.value = THREE.MathUtils.clamp(lean.value, -0.5, 0.5);
 
     // hanging straps
     for (const s of straps) {
       if (Math.abs(s.group.position.z - pos.z) > 23) continue;
       s.spots.forEach((p, k) => {
-        quat.setFromAxisAngle(axis, Math.sin(time * 1.9 + k * 0.35) * 0.1 * riding);
+        quat.setFromAxisAngle(axis, Math.sin(time * 1.9 + k * 0.35) * 0.07 * riding + lean.value * (1 + (k % 5) * 0.06));
         mat.compose(p, quat, one);
         s.mesh.setMatrixAt(k, mat);
         s.bands.setMatrixAt(k, mat);
@@ -798,68 +1065,139 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
       s.mesh.instanceMatrix.needsUpdate = s.bands.instanceMatrix.needsUpdate = true;
     }
 
-    // the examiner
-    robot.visible = u > 0.7 && u < 5.05;
-    const come1 = smooth(0.98, 1.34, u);
-    const leave = smooth(1.84, 2.02, u);
-    const inFront = pos.z - 6.4;
-    let rz = -14 + come1 * 6.55;
-    if (u > 1.84) rz = THREE.MathUtils.lerp(-7.45, Math.max(inFront, -55.6), leave);
-    const facing = u < 1.84 ? 0 : smooth(1.84, 1.93, u) * Math.PI * (1 - smooth(4.02, 4.16, u));
-    const step = Math.min(1, Math.abs(rz - robot.position.z) / Math.max(dt, 0.001) / 0.8);
-    robot.position.set(u > 4 ? 0.35 : -0.05 + 0.02 * Math.sin(time), Math.abs(Math.sin(rz * 3.4)) * 0.02, rz);
-    robot.rotation.y = facing;
-    const swing = Math.sin(rz * 3.4) * 0.5 * step;
-    legs[0].rotation.x = swing;
-    legs[1].rotation.x = -swing;
-    const punch = smooth(1.36, 1.44, u) * (1 - smooth(1.8, 1.86, u));
-    arms[0].rotation.x = -swing * 0.8;
-    arms[1].rotation.x = swing * 0.8 * (1 - punch) - punch * (1.35 + Math.max(0, Math.sin(time * 4)) * 0.12);
-    arms[0].rotation.z = -0.1;
-    arms[1].rotation.z = 0.1;
-    head.rotation.y = Math.sin(time * 0.9) * 0.12;
-    head.rotation.x = punch * 0.12;
-    const blink = time % 3.6 < 0.12 ? 0.1 : 1;
-    eyes.forEach((e) => (e.scale.y = blink));
+    // running text, one row of dots at a time
+    const notice = notices[noticeAt(u)];
+    ticking += dt * 26;
+    notice.tex.offset.x = (Math.floor(ticking) % notice.cols) / notice.cols;
+    for (const t of tickers) t.material = notice.m;
 
-    // ticket
-    const show = smooth(1.3, 1.44, u) * (1 - smooth(1.82, 1.92, u));
-    ticket.visible = show > 0.01;
-    if (portrait) ticket.position.set(0, 0.08 - (1 - show) * 0.9, -1.55);
-    else ticket.position.set(0.555, -0.12 - (1 - show) * 1.1, -1.5);
-    ticket.scale.setScalar(portrait ? 0.78 : 0.94);
-    ticket.rotation.set(-0.04, portrait ? 0 : -0.16, -0.045 + Math.sin(time * 1.2) * 0.01);
-    const p = Math.round(smooth(1.44, 1.68, u) * 5);
-    if (p !== punched) {
-      punched = p;
-      T.drawTicket(ticketCanvas.getContext("2d")!, 1080, 580, p);
-      ticketTex.needsUpdate = true;
+    // the examiner walks up, asks, punches the ticket, and leads the way to the last coach
+    man.visible = u > 0.7 && u < 5.05;
+    if (man.visible) {
+      const leave = smooth(1.8, 1.95, u);
+      let z = -14.5 + smooth(0.9, 1.24, u) * 8.2;
+      if (u > 1.8) z = Math.max(-6.3 - leave * 5 + (Math.min(-4.6, pos.z) + 4.6) * leave, -55.4);
+      const moved = z - was.man;
+      was.man = z;
+      const pace = Math.min(1, Math.abs(moved) / dt / 0.7);
+      walking += (pace - walking) * (1 - Math.exp(-dt * 9));
+      walked += Math.abs(moved);
+      const away = u > 1.8 && u < 4.12 ? 1 : 0;
+      turn += (away - turn) * (1 - Math.exp(-dt * 5.5));
+      const at = smooth(1.42, 1.72, u) * 5; // which year, and how far through its punch
+      const year = Math.min(4, Math.floor(at));
+      const punching = smooth(1.36, 1.43, u) * (1 - smooth(1.73, 1.8, u));
+      man.position.set(THREE.MathUtils.lerp(-0.16 + 0.24 * punching * (at / 5), 0.3, smooth(1.84, 2, u)) + Math.sin(walked * 2.7) * 0.02 * walking, 0, z);
+      man.rotation.y = turn * Math.PI;
+
+      const show = smooth(1.29, 1.42, u) * (1 - smooth(1.76, 1.88, u));
+      ticket.visible = show > 0.01;
+      if (portrait) ticket.position.set(0.03, 0.04 - (1 - show) * 0.9, -1.45);
+      else ticket.position.set(0.44, -0.1 - (1 - show) * 1.0, -1.42);
+      ticket.scale.setScalar(portrait ? 0.7 : 0.86);
+      const f = at - year;
+      const bite = at > 0 && at < 5 ? smooth(0.42, 0.56, f) * (1 - smooth(0.66, 0.82, f)) : 0;
+      ticket.rotation.set(-0.04 - bite * 0.05, portrait ? 0 : -0.14, -0.05 + Math.sin(time * 1.2) * 0.009 + (1 - show) * 0.4 + bite * 0.012);
+      camera.updateMatrixWorld();
+      man.updateMatrixWorld();
+      const next = holes[Math.min(4, year + (f > 0.82 ? 1 : 0))];
+      const k = f > 0.82 ? smooth(0.82, 1, f) : 1;
+      tip.copy(holes[year]).lerp(next, k);
+      // the punch comes from below, in front of the ticket
+      tip.z += 0.012;
+      tip.y -= 0.045 * (1 - bite) + (1 - Math.min(1, at * 4)) * 0.05;
+      ticket.localToWorld(tip);
+      man.worldToLocal(tip);
+      tip.add(PUNCH_TO_WRIST);
+      const resting = smooth(4.1, 4.3, u);
+      examiner.pose({
+        time, walked, walking, punching, bite, resting, punch: tip,
+        asking: smooth(1.18, 1.26, u) * (1 - smooth(1.36, 1.42, u)),
+        lookX: 0.3 * punching - 0.12 * resting, lookY: 0.16 * punching,
+      });
+
+      const p = at >= 5 ? 5 : year + (f > 0.54 ? 1 : 0);
+      if (p !== punched) {
+        if (p > punched) chads[p - 1].age = 0;
+        punched = p;
+        T.drawTicket(ticketCanvas.getContext("2d")!, 1080, 580, p);
+        ticketTex.needsUpdate = true;
+      }
+    } else ticket.visible = false;
+    chads.forEach((c, i) => {
+      c.age += dt;
+      c.mesh.visible = ticket.visible && c.age < 0.9;
+      if (!c.mesh.visible) return;
+      c.mesh.position.copy(holes[i]).multiplyScalar(ticket.scale.x).add(ticket.position);
+      c.mesh.position.y -= 1.7 * c.age * c.age - 0.12 * c.age;
+      c.mesh.position.z += 0.05;
+      c.mesh.rotation.set(c.age * 9, c.age * 6, 0);
+    });
+
+    // the alarm chain
+    const down = smooth(total + FIRST_STOP - 1.06, total + FIRST_STOP - 0.86, u) * (1 - smooth(total + FIRST_STOP - 0.2, total + FIRST_STOP - 0.04, u));
+    alarm.visible = u > 1.08 && (!portrait || down > 0.01);
+    if (alarm.visible) {
+      const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.25;
+      const right = half * camera.aspect;
+      const pull = tug.step(0, dt);
+      alarm.position.set(THREE.MathUtils.lerp(right * 0.9, portrait ? 0 : right * 0.42, down), half * (1.72 - 0.5 * down - (portrait ? 0.1 : 0)) - pull * 0.09, -1.25);
+      swing.step(Math.sin(time * 1.1) * 0.05 * (1 + 2.4 * down), dt, -push * 0.2 * (1 - down * 0.4) + travel.speed * down * 0.9);
+      let [x, y] = [0, 0];
+      for (let i = 0; i < LINKS; i++) {
+        const a = swing.value * (0.45 + (0.75 * i) / LINKS);
+        x += Math.sin(a) * 0.029;
+        y -= Math.cos(a) * 0.029;
+        links[i].position.set(x, y, 0);
+        links[i].rotation.set(0, i % 2 ? Math.PI / 2 : 0, a);
+      }
+      const a = swing.value * 1.25;
+      tag.position.set(x + Math.sin(a) * 0.018, y - Math.cos(a) * 0.018, 0);
+      tag.rotation.z = a;
     }
 
     // outside
-    const outside = u > FIRST_STOP - 0.2;
     cityMats[0].visible = cityMats[1].visible = riding > 0 && !outside;
     city[0].offset.x -= dt * 0.045;
-    city[1].offset.x += dt * 0.045 * (u > 5 ? 1.6 : 1) * -1;
+    city[1].offset.x -= dt * 0.045 * (u > 5 ? 1.6 : 1);
     passing.visible = u > 4.9 && u < FIRST_STOP;
-    passing.position.z = (u < 5.1 ? -4 + smooth(4.95, 5.1, u) * 3.5 : skillAt(u, data.skills.length) + smooth(5.88, 5.99, u) * 3) * 4.7;
+    const by = (u < 5.1 ? -4 + smooth(4.95, 5.1, u) * 3.5 : skillAt(u, data.skills.length) + smooth(5.88, 5.99, u) * 3) * 4.7;
+    const bySpeed = passing.visible ? (by - was.passing) / dt : 0;
+    was.passing = by;
+    passing.position.z = by;
     outdoors.visible = outside;
     if (outside) {
-      const s = Math.min(stopAt(u), total - 1);
-      line.position.z = s * GAP;
-      holders.forEach((h, k) => (h.visible = Math.abs(k - s) < 1.2));
+      line.position.z = metres;
+      let s = metres / GAP;
+      if (s > total - 2) s = total - 2 + clamp((metres - (total - 2) * GAP) / 90);
+      holders.forEach((h, k) => (h.visible = Math.abs(along(k) - metres) < 26));
+      moveLife(time, Math.round(s));
       const k = Math.max(0, Math.min(total - 1, Math.floor(s)));
       const next = Math.min(total - 1, k + 1);
-      const f = clamp(s - k);
+      const f = smooth(0.35, 0.65, s - k);
       const [A, B] = [stopScenes[k % stopScenes.length], stopScenes[next % stopScenes.length]];
       skyMat.uniforms.a.value.copy(colA.set(A.sky[0]).lerp(colB.set(B.sky[0]), f));
       skyMat.uniforms.b.value.copy(colA.set(A.sky[1]).lerp(colB.set(B.sky[1]), f));
       groundMat.color.set(A.ground).lerp(colB.set(B.ground), f);
+      tunnelLamps.forEach((l, i) => {
+        l.visible = inTunnel > 0.02;
+        l.position.z = SEAT - 8 + ((time * 11 + i * 9) % 27);
+      });
+      const before = drawn;
+      drawn = metres > along(total - 1) - 3 ? Math.min(4, drawn + dt * 1.5) : 0;
+      if (drawn !== before) drawPlan();
     }
+    drops.material.opacity = 0.7 * (1 - smooth(3.4, 4.2, u - FIRST_STOP)) * (1 - inTunnel);
+    drops.visible = u > 4.7 && drops.material.opacity > 0.01;
+    renderer.toneMappingExposure = 1 - 0.42 * inTunnel;
 
-    if (composer) composer.render();
-    else renderer.render(scene, camera);
-    onFrame(u);
+    if (composer) {
+      blur.amount = THREE.MathUtils.clamp((outside ? speed + (inTunnel > 0.02 ? 11 * inTunnel : 0) : bySpeed) * 0.03, -1.9, 1.9);
+      blur.enabled = seated > 0.9 && Math.abs(blur.amount) > 0.004;
+      blur.cut = 1.95 - pos.x;
+      composer.render();
+    } else renderer.render(scene, camera);
+    if (!rehearsing) onFrame(u, time);
 
     // a slow computer gets fewer pixels instead of a jerky ride
     if (time > 3 && document.visibilityState === "visible") {
@@ -884,13 +1222,48 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
   renderer.setRenderTarget(composer?.renderTarget1 ?? null);
   const prepared = renderer.compileAsync(scene, camera);
   renderer.setRenderTarget(null);
-  const ready = prepared.then(() => {
+  // the screenshots go to the graphics card up front too, unless the connection is slow
+  const images = Promise.race([Promise.all(pictures.values()), new Promise((done) => setTimeout(done, 2500))]);
+  const ready = Promise.all([prepared, images]).then(() => {
     if (gone) return;
     scene.traverse((o) => {
       const map = ((o as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined)?.map;
       if (map) renderer.initTexture(map);
     });
-    born = last = performance.now();
+    notices.forEach((n) => renderer.initTexture(n.tex));
+    // drawn once with everything in view: graphics cards finish their preparation at the first drawing
+    const kept: [THREE.Object3D, boolean, boolean][] = [];
+    scene.traverse((o) => {
+      kept.push([o, o.visible, o.frustumCulled]);
+      o.visible = true;
+      o.frustumCulled = false;
+    });
+    blur.enabled = true;
+    camera.position.set(-4.7, 1.55, 9); // where the floor's reflection is seen too
+    camera.lookAt(-3.7, 1.85, -10);
+    if (composer) composer.render();
+    else renderer.render(scene, camera);
+    for (const [o, visible, culled] of kept) {
+      o.visible = visible;
+      o.frustumCulled = culled;
+    }
+    // then a few real moments of the ride, before anyone sees them
+    rehearsing = true;
+    const start = target;
+    for (const at of [0.28, 0.5, 1.5, 5.3, 6.5]) {
+      target = u = travel.value = at;
+      draw(performance.now());
+      cancelAnimationFrame(raf);
+    }
+    rehearsing = false;
+    target = u = travel.value = start;
+    travel.speed = time = walked = walking = turn = lineSpeed = lean.value = lean.speed = swing.value = swing.speed = 0;
+    was.line = was.passing = 0;
+    was.man = -14;
+    slow = 0;
+    chads.forEach((c) => (c.age = 9));
+    renderer.clear();
+    last = performance.now();
     raf = requestAnimationFrame(draw);
   });
 
@@ -898,7 +1271,14 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
     ready,
     set(next: number, jump = false) {
       target = next;
-      if (jump) u = next;
+      if (jump) {
+        u = travel.value = next;
+        travel.speed = 0;
+      }
+    },
+    /** The visitor pulls the alarm chain. */
+    tug() {
+      tug.speed = 16;
     },
     pause(p: boolean) {
       if (paused && !p) last = performance.now();
@@ -916,6 +1296,8 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
           x.dispose();
         }
       });
+      blur.dispose();
+      composer?.dispose();
       renderer.dispose();
     },
   };

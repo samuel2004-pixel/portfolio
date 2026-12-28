@@ -26,14 +26,23 @@ const skills = skillGroups.flatMap((g) => g.items);
 
 const FIRST_STOP = 6;
 const OPEN_SOURCE = FIRST_STOP + stops.length;
-const CONTACT = OPEN_SOURCE + 1;
+const CHAIN = OPEN_SOURCE + 1;
+const CONTACT = CHAIN + 1;
 
 /** Scroll length of each chapter, in screens. */
-const lengths = [2.2, 2.3, 1.7, 1.7, 1.7, 4, ...stops.map(() => 1.5), 1.6, 1.7];
+const lengths = [2.4, 2.8, 1.8, 1.8, 1.8, 4.4, ...stops.map(() => 1.6), 1.7, 1.9, 1.7];
+/** How long the train takes over each chapter when it rides by itself, in seconds. */
+const seconds = [7, 11.5, 6.5, 6.5, 6.5, 19, ...stops.map(() => 5.6), 6, 6.5, 4];
 
 /** When each panel is fully visible, as a part of its chapter. */
 const windowOf = (i: number): [number, number] =>
-  i === 0 ? [-1, 0.3] : i === 1 ? [0.44, 0.78] : i < 5 ? [0.24, 0.76] : i === 5 ? [0.1, 0.9] : i === CONTACT ? [0.02, 9] : [0.02, 0.76];
+  i === 0 ? [-1, 0.26] : i === 1 ? [0.44, 0.78] : i < 5 ? [0.24, 0.76] : i === 5 ? [0.1, 0.9] : i === CHAIN ? [0.1, 0.72] : i === CONTACT ? [0.08, 9] : [0.03, 0.66];
+
+/** What the ticket examiner says, and from when to when. */
+const lines = [
+  { from: 1.17, to: 1.36, en: "Ticket, please.", ta: "டிக்கெட் காட்டுங்கள்." },
+  { from: 1.88, to: 2.12, en: "Come, this way.", ta: "இந்தப் பக்கம் வாங்க." },
+];
 
 const ids: Record<number, string> = { 1: "about", 2: "experience", 5: "skills", [FIRST_STOP]: "projects", [CONTACT]: "contact" };
 const menu = [
@@ -50,7 +59,7 @@ const lineNames = [...stops.map((s) => s.title), "Open source", "Your project"];
 function go(chapter: HTMLElement) {
   const i = Number(chapter.dataset.chapter);
   const [a, b] = windowOf(i);
-  const t = i === 0 ? 0 : i === 5 ? 0.13 : i === CONTACT ? 0.05 : (a + Math.min(1, b)) / 2;
+  const t = i === 0 ? 0 : i === 5 ? 0.13 : i === CONTACT ? 0.2 : (a + Math.min(1, b)) / 2;
   const still = chapter.closest(".still");
   window.scrollTo({ top: chapter.offsetTop + (still ? -80 : chapter.offsetHeight * t), behavior: still ? "auto" : "smooth" });
 }
@@ -61,6 +70,9 @@ export default function Ride() {
   const [mode, setMode] = useState<"ride" | "still">("ride");
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(false);
+  const [awake, setAwake] = useState(false);
+  const [riding, setRiding] = useState(false);
+  const control = useRef({ play: () => {}, stop: () => {}, tug: () => {} });
 
   useEffect(() => {
     const el = root.current!;
@@ -70,8 +82,14 @@ export default function Ride() {
     const links = [...el.querySelectorAll<HTMLElement>("[data-menu]")];
     const dots = [...el.querySelectorAll<HTMLElement>("[data-dot]")];
     const line = el.querySelector<HTMLElement>(".route")!;
+    const says = [...el.querySelectorAll<HTMLElement>("[data-say]")];
     let ride: ReturnType<typeof import("./scene").createRide> | null = null;
     let stopped = false;
+
+    // someone who already scrolls or presses a key does not want it to move by itself
+    let touched = false;
+    const noted = () => (touched = true);
+    ["wheel", "touchstart", "keydown"].forEach((h) => window.addEventListener(h, noted, { once: true, passive: true }));
 
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const probe = document.createElement("canvas");
@@ -95,27 +113,45 @@ export default function Ride() {
       ride?.pause(window.scrollY > end.offsetTop + end.offsetHeight);
     };
 
+    let lit = false;
+    let waiting = false; // to set off by itself once the station is lit
     let skillAt: typeof import("./scene").skillAt | null = null;
-    const show = (u: number) => {
+    const show = (u: number, time = 0) => {
+      if (time > 3.2 && !lit) {
+        lit = true;
+        setAwake(true);
+      }
+      if (time > 6.4 && waiting) {
+        waiting = false;
+        if (!touched && document.visibilityState === "visible" && window.scrollY < 10) play();
+      }
       panels.forEach((p, i) => {
         const [a, b] = windowOf(i);
         const t = u - i;
         const o = Math.min(1, Math.max(0, Math.min((t - a + 0.08) / 0.08, (b + 0.08 - t) / 0.08)));
-        p.style.opacity = String(o);
+        // painted once, unseen, in the dark at the start, so no panel stutters when it first shows
+        p.style.opacity = String(time < 0.6 ? Math.max(o, 0.004) : o);
         p.style.setProperty("--shift", `${(1 - o) * (t < a ? 22 : -22)}px`);
         p.toggleAttribute("data-on", o > 0.5);
+      });
+      says.forEach((p, i) => {
+        const o = Math.min(1, Math.max(0, Math.min((u - lines[i].from) / 0.04, (lines[i].to - u) / 0.04)));
+        p.style.opacity = String(o);
+        p.style.setProperty("--shift", `${(1 - o) * 18}px`);
       });
       if (skillAt && u > 4.9 && u < 6.1) {
         const k = Math.round(skillAt(u, skills.length));
         words.forEach((w, i) => w.toggleAttribute("data-on", i === k));
       }
-      const at = u < 1 ? "" : u < 2 ? "about" : u < 5 ? "experience" : u < 6 ? "skills" : u < CONTACT ? "projects" : "contact";
+      const at = u < 1 ? "" : u < 2 ? "about" : u < 5 ? "experience" : u < 6 ? "skills" : u < CHAIN ? "projects" : "contact";
       links.forEach((l) => l.toggleAttribute("data-on", l.dataset.menu === at));
       const v = u - FIRST_STOP;
-      const k = Math.floor(v);
-      const f = Math.min(1, Math.max(0, (v - k - 0.74) / 0.26));
+      const k = Math.min(stops.length, Math.floor(v));
+      const f = Math.min(1, Math.max(0, (v - k - 0.68) / (k < stops.length ? 0.32 : 1.34)));
       const s = Math.max(0, Math.min(lineNames.length - 1, k + f));
-      line.style.opacity = String(Math.min(1, Math.max(0, (u - FIRST_STOP + 0.12) / 0.1)));
+      // out of the way while the chain hangs down
+      const chain = Math.min(1, Math.max(0, Math.min((u - CHAIN) / 0.08, (CHAIN + 0.86 - u) / 0.08)));
+      line.style.opacity = String(Math.min(1, Math.max(0, (u - FIRST_STOP + 0.12) / 0.1)) * (1 - chain));
       line.toggleAttribute("data-on", u > FIRST_STOP - 0.05);
       line.style.setProperty("--at", String(s / (lineNames.length - 1)));
       dots.forEach((d, i) => {
@@ -124,6 +160,44 @@ export default function Ride() {
       });
     };
     show(progress());
+
+    // riding by itself: scrolls at the pace of each chapter until the visitor takes over
+    let auto = 0;
+    let first: ReturnType<typeof setTimeout> | undefined;
+    const stop = () => {
+      if (auto) cancelAnimationFrame(auto);
+      auto = 0;
+      setRiding(false);
+    };
+    const play = () => {
+      stop();
+      const end = chapters[CONTACT].offsetTop + chapters[CONTACT].offsetHeight * 0.3;
+      if (window.scrollY >= end - 4) {
+        window.scrollTo(0, 0);
+        ride?.set(0, true);
+      }
+      let y = window.scrollY;
+      let speed = 0;
+      let last = performance.now();
+      const step = (now: number) => {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        const i = Math.min(chapters.length - 1, Math.floor(progress()));
+        speed += (chapters[i].offsetHeight / seconds[i] - speed) * (1 - Math.exp(-dt * 2.2));
+        y += speed * dt;
+        window.scrollTo(0, y);
+        if (y >= end) return stop();
+        auto = requestAnimationFrame(step);
+      };
+      auto = requestAnimationFrame(step);
+      setRiding(true);
+    };
+    const takeOver = (e: Event) => {
+      if (!(e.target as HTMLElement).closest?.("[data-ride]")) stop();
+    };
+    control.current = { play, stop, tug: () => ride?.tug() };
+    const hands = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    hands.forEach((h) => window.addEventListener(h, takeOver, { passive: true }));
 
     const onResize = () => {
       ride?.resize();
@@ -162,11 +236,19 @@ export default function Ride() {
       ride.set(progress(), true);
       read();
       await ride.ready;
-      if (!stopped) setReady(true);
+      if (stopped) return;
+      setReady(true);
+      waiting = window.scrollY < 10;
+      // a slow computer still shows the headline in time
+      if (waiting) first = setTimeout(() => setAwake(true), 5000);
+      else setAwake(true);
     })();
 
     return () => {
       stopped = true;
+      clearTimeout(first);
+      stop();
+      hands.forEach((h) => window.removeEventListener(h, takeOver));
       window.removeEventListener("scroll", read);
       window.removeEventListener("resize", onResize);
       el.removeEventListener("focusin", onFocus);
@@ -190,11 +272,19 @@ export default function Ride() {
   );
 
   return (
-    <div ref={root} className={mode === "ride" ? "ride" : "ride still"}>
+    <div ref={root} className={mode === "ride" ? "ride" : "ride still"} data-awake={awake || undefined}>
       <header className="bar">
         <a href="#top" className="name" onClick={(e) => { e.preventDefault(); setOpen(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
           Samuel Roshan
         </a>
+        {mode === "ride" && ready && (
+          <button type="button" className="play" data-ride onClick={() => (riding ? control.current.stop() : control.current.play())}>
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+              {riding ? <path d="M3 2h3.6v12H3zM9.4 2H13v12H9.4z" /> : <path d="M3 1.6 14 8 3 14.4z" />}
+            </svg>
+            <span>{riding ? "Pause the ride" : "Play the ride"}</span>
+          </button>
+        )}
         <button type="button" className="menu-button" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>
           {open ? "Close" : "Menu"}
         </button>
@@ -208,6 +298,10 @@ export default function Ride() {
 
       <canvas ref={canvasRef} className="stage" data-ready={ready || undefined} aria-hidden="true" />
       <div className="shade" aria-hidden="true" />
+      {mode === "ride" && !ready && <p className="waiting" role="status"><span lang="ta">ரயில் வருகிறது</span> Your train is arriving</p>}
+      {lines.map((l) => (
+        <p key={l.en} className="say" data-say aria-hidden="true" style={{ opacity: 0 }}>{l.en}<span lang="ta">{l.ta}</span></p>
+      ))}
 
       <main id="top">
         {chapter(0, "hero", (
@@ -284,6 +378,20 @@ export default function Ride() {
           </>
         ))}
 
+        {chapter(CHAIN, "chain", (
+          <>
+            <h2>Your project isn&apos;t on this line yet.</h2>
+            <p>Pull the chain and the train stops for it.</p>
+            <button type="button" className="button" onClick={() => {
+              control.current.tug();
+              setTimeout(() => go(document.getElementById(ids[CONTACT])!), 420);
+            }}>
+              Pull the chain
+              <small lang="ta">சங்கிலியை இழுங்கள்</small>
+            </button>
+          </>
+        ))}
+
         {chapter(CONTACT, "contact low", (
           <>
             <h2>This stop is yours. What should we build?</h2>
@@ -302,7 +410,7 @@ export default function Ride() {
         <ol>
           {lineNames.map((name, i) => (
             <li key={name}>
-              <a href={`#stop-${i}`} data-dot onClick={(e) => jump(e, `[data-chapter="${FIRST_STOP + i}"]`)}><span>{name}</span></a>
+              <a href={`#stop-${i}`} data-dot onClick={(e) => jump(e, `[data-chapter="${i === lineNames.length - 1 ? CONTACT : FIRST_STOP + i}"]`)}><span>{name}</span></a>
             </li>
           ))}
         </ol>

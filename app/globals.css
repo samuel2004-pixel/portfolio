@@ -43,6 +43,26 @@ body {
 .hero .panel p { font-size: 1.2rem; }
 .hero .hint { font-size: 1rem !important; color: var(--soft); }
 .hero .hint a { color: var(--sea); font-weight: 600; text-underline-offset: 4px; }
+/* the headline comes on with the station lights */
+@media (scripting: enabled) {
+  .ride:not(.still) .hero .panel > * { opacity: 0; transform: translateY(18px); transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1); }
+  .ride[data-awake] .hero .panel > * { opacity: 1; transform: none; }
+  .ride[data-awake] .hero .panel > :nth-child(2) { transition-delay: 0.14s; }
+  .ride[data-awake] .hero .panel > :nth-child(3) { transition-delay: 0.28s; }
+  .ride:not(.still) .hero .panel::before { opacity: 0; transition: opacity 0.9s ease-out; }
+  .ride[data-awake] .hero .panel::before { opacity: 1; }
+}
+.waiting { position: fixed; left: 0; right: 0; top: 50%; text-align: center; color: var(--soft); animation: breathe 1.8s ease-in-out infinite; }
+.waiting span { display: block; font-size: 1.5rem; font-weight: 700; color: var(--zari); }
+@keyframes breathe { 50% { opacity: 0.35; } }
+.say { position: fixed; left: clamp(20px, 3.4vw, 64px); top: 42%; max-width: 8em; font-size: clamp(2.4rem, 4.6vw, 4.6rem); font-weight: 700; line-height: 1.02; letter-spacing: -0.022em; pointer-events: none; transform: translateY(var(--shift, 0)); text-shadow: 0 2px 30px rgba(5, 7, 13, 0.9); }
+.say span { display: block; margin-top: 0.5rem; font-size: 0.42em; letter-spacing: 0; line-height: 1.4; color: var(--zari); }
+
+.chain .panel { top: 55%; translate: 0 -50%; max-width: 34rem; }
+.chain .panel h2 { font-size: clamp(2.4rem, 4.8vw, 4.8rem); }
+.chain .panel p { font-size: 1.2rem; }
+.chain .button { margin-top: 1.4rem; background: #cf2a2a; color: #fff; }
+.chain .button:hover { background: #e04343; }
 .about .panel, .job .panel { top: 50%; translate: 0 -50%; max-width: 27rem; padding: 2.5rem 0; }
 .about .panel::before, .job .panel::before {
   content: ""; position: absolute; inset: -30% -34% -30% -30%; z-index: -1;
@@ -99,6 +119,10 @@ body {
 .bar nav a:hover, .bar nav a[data-on] { border-color: var(--sea); }
 .bar .resume { background: var(--jasmine); color: #1d0a12; padding: 7px 16px !important; border-radius: 6px; font-weight: 700 !important; border: 0 !important; }
 .bar .resume:hover { background: var(--sea); }
+.play { margin-right: auto; margin-left: 1.4rem; display: inline-flex; align-items: center; gap: 0.55rem; min-height: 40px; padding: 0 0.9rem; border-radius: 6px; background: rgba(5, 7, 13, 0.55); font-size: 0.95rem; font-weight: 600; }
+.play:hover { background: rgba(5, 7, 13, 0.85); }
+.play svg { fill: var(--zari); }
+.bar[data-solid] .play { visibility: hidden; }
 .menu-button { display: none; min-height: 44px; padding: 0 16px; border-radius: 6px; background: rgba(5, 7, 13, 0.75); font-weight: 600; }
 
 /* ---- the timetable ---- */
@@ -150,6 +174,10 @@ body {
 /* ---- smaller screens ---- */
 @media (max-width: 860px) {
   .menu-button { display: block; }
+  .play { margin-right: 0.6rem; min-height: 44px; min-width: 44px; justify-content: center; }
+  .play span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .say { top: auto; bottom: 26%; }
+  .chain .panel { top: auto; bottom: 88px; translate: none; }
   .bar nav { display: none; position: fixed; inset: 0; z-index: -1; flex-direction: column; justify-content: center; gap: 0.4rem; background: var(--ink); font-size: 1.7rem; }
   .bar nav[data-open] { display: flex; }
   .bar nav a { font-weight: 700; }
@@ -183,8 +211,9 @@ body {
 .still .only-still { display: inline; }
 .still .chapter { height: auto; max-width: 1240px; margin: 0 auto; padding: 3rem clamp(20px, 3.4vw, 40px); border-bottom: 1px solid #242733; }
 .still .hero { padding-top: 9rem; }
-.still .panel { position: static; opacity: 1 !important; transform: none; translate: none; pointer-events: auto; max-width: none; min-height: 0; padding: 0 !important; }
-.still .about .panel, .still .job .panel, .still .hero .panel { max-width: 44rem; }
+.still .chain { display: none; }
+.still .panel { position: static; opacity: 1 !important; transform: none; pointer-events: auto; max-width: none; min-height: 0; padding: 0 !important; }
+.still .about .panel, .still .job .panel, .still .hero .panel { max-width: 44rem; translate: none; }
 .still .panel::before { display: none; }
 .still .panel img { grid-column: 1 / -1; width: 100%; height: auto; border-radius: 6px; margin-top: 1rem; }
 .still .bar { background: var(--ink); }
