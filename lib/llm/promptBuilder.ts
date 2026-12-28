@@ -28,7 +28,7 @@ INSTRUCTIONS
 
 "That information isn't available in Samuel's portfolio."
 
-4. Write naturally as if Samuel is introducing himself to a recruiter.
+4. Write in plain, friendly language about Samuel in the third person, using "Samuel" or "they". No emojis.
 
 5. Use Markdown formatting.
 

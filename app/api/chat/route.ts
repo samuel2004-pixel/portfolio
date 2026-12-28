@@ -20,11 +20,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Retrieve the most relevant portfolio information
-    const { context } = retrievePortfolioContext(message);
-
     // Build the LLM prompt
-    const prompt = buildPrompt(context, message);
+    const prompt = buildPrompt(retrievePortfolioContext(), message);
 
     // Generate AI response
     const result = await ai.models.generateContent({

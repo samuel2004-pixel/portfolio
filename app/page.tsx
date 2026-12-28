@@ -1,11 +1,13 @@
-import Landing from "@/components/landing/Landing";
-import LoadingScreen from "@/components/loading/LoadingScreen";
+import Chatbot from "@/components/chatbot/Chatbot";
+import Ride from "@/components/ride/Ride";
+import Timetable from "@/components/ride/Timetable";
 
 export default function Home() {
   return (
     <>
-      <LoadingScreen />
-      <Landing />
+      <Ride />
+      <Timetable />
+      <Chatbot />
     </>
   );
 }
