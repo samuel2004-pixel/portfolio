@@ -30,8 +30,17 @@ export function canvas(w: number, h: number, draw: Draw) {
   return c;
 }
 
+/** How finely everything is drawn: phones get half, as the full size takes more memory than some of them allow. */
+let detail = 1;
+export function setDetail(d: number) {
+  detail = d;
+}
+
 export function texture(w: number, h: number, draw: Draw) {
-  const t = new THREE.CanvasTexture(canvas(w, h, draw));
+  const t = new THREE.CanvasTexture(canvas(w * detail, h * detail, (g) => {
+    g.scale(detail, detail);
+    draw(g, w, h);
+  }));
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   return t;
@@ -79,8 +88,8 @@ export function ledBoard(lines: { text: string; color?: string; rows?: number }[
     // the light spills over a little
     g.globalCompositeOperation = "lighter";
     g.globalAlpha = 0.55;
-    g.filter = `blur(${dot * 1.1}px)`;
-    g.drawImage(g.canvas, 0, 0);
+    g.filter = `blur(${dot * 1.1 * detail}px)`;
+    g.drawImage(g.canvas, 0, 0, W, H);
   });
   return { tex, aspect: cols / rows, cols };
 }
@@ -638,7 +647,7 @@ export function passingCar(label: string, seed: number) {
     g.fillStyle = "#8f9498";
     g.fillRect(0, 170, w, 9);
     // the ones further in are paler and out of focus
-    g.filter = "blur(5px)";
+    g.filter = `blur(${5 * detail}px)`;
     for (let i = 0; i < 7; i++) commuter(g, r, 150 + i * 122 + r() * 60, 236 + r() * 34, 0.82, true);
     g.filter = "none";
     for (let i = 0; i < 6; i++) commuter(g, r, 130 + i * 152 + r() * 66, 226 + r() * 46, 1, false);

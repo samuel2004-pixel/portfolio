@@ -67,7 +67,9 @@ const CAMERA: [number, number[], number[]][] = [
 const cameraPath = glide(CAMERA.map(([u, p, l]) => [u, ...p, ...l]));
 
 export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: number, time: number) => void) {
-  const lite = window.innerWidth < 820 || matchMedia("(pointer: coarse)").matches || (navigator.hardwareConcurrency || 8) <= 4;
+  const phone = window.innerWidth < 820 || matchMedia("(pointer: coarse)").matches;
+  const lite = phone || (navigator.hardwareConcurrency || 8) <= 4;
+  T.setDetail(phone ? 0.5 : 1);
   const renderer = new THREE.WebGLRenderer({ canvas: el, antialias: lite, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(devicePixelRatio, lite ? 1.5 : 1.75));
   let gone = false;

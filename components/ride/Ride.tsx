@@ -38,6 +38,11 @@ const seconds = [7, 11.5, 6.5, 6.5, 6.5, 19, ...stops.map(() => 5.6), 6, 6.5, 4]
 const windowOf = (i: number): [number, number] =>
   i === 0 ? [-1, 0.26] : i === 1 ? [0.44, 0.78] : i < 5 ? [0.24, 0.76] : i === 5 ? [0.1, 0.9] : i === CHAIN ? [0.1, 0.72] : i === CONTACT ? [0.08, 9] : [0.03, 0.66];
 
+/** How long the train may take to arrive before the ordinary page opens instead, in milliseconds. */
+const PATIENCE = 12000;
+/** The same when this file never starts, as on an old phone browser. Plain, so that any browser can run it. */
+const rescue = `setTimeout(function(){var r=document.querySelector(".ride");if(r&&!r.hasAttribute("data-live"))r.className="ride still"},${PATIENCE})`;
+
 /** What the ticket examiner says, and from when to when. */
 const lines = [
   { from: 1.17, to: 1.36, en: "Ticket, please." },
@@ -76,6 +81,12 @@ export default function Ride() {
 
   useEffect(() => {
     const el = root.current!;
+    if (el.classList.contains("still")) {
+      // this script came so late that the page has already opened without the train
+      queueMicrotask(() => setMode("still"));
+      return;
+    }
+    el.dataset.live = "";
     const chapters = [...el.querySelectorAll<HTMLElement>("[data-chapter]")];
     const panels = chapters.map((c) => c.querySelector<HTMLElement>(".panel")!);
     const words = [...el.querySelectorAll<HTMLElement>("[data-skill]")];
@@ -211,6 +222,39 @@ export default function Ride() {
     window.addEventListener("resize", onResize);
     el.addEventListener("focusin", onFocus);
 
+    let lost: ReturnType<typeof setTimeout> | undefined;
+    const canvas = canvasRef.current!;
+    const quit = () => {
+      stopped = true;
+      [first, late, lost].forEach(clearTimeout);
+      stop();
+      hands.forEach((h) => window.removeEventListener(h, takeOver));
+      window.removeEventListener("scroll", read);
+      window.removeEventListener("resize", onResize);
+      el.removeEventListener("focusin", onFocus);
+      canvas.removeEventListener("webglcontextlost", onLost);
+      canvas.removeEventListener("webglcontextrestored", onRestored);
+      ride?.dispose();
+      ride = null;
+    };
+    // the train cannot run: the same content as an ordinary page, never an endless wait
+    const giveUp = (why: unknown) => {
+      if (stopped) return;
+      console.error("The 3D view could not start", why);
+      quit();
+      setMode("still");
+    };
+    let arrived = false;
+    // phones take the graphics away when memory runs short; later on they often give them back
+    const onLost = () => {
+      if (!arrived) giveUp("graphics lost");
+      else lost = setTimeout(() => giveUp("graphics lost"), 3000);
+    };
+    const onRestored = () => clearTimeout(lost);
+    canvas.addEventListener("webglcontextlost", onLost);
+    canvas.addEventListener("webglcontextrestored", onRestored);
+    const late = setTimeout(() => giveUp("it took too long"), PATIENCE);
+
     (async () => {
       const name = getComputedStyle(document.documentElement).getPropertyValue("--font-sign").trim() || "sans-serif";
       const [scene, tex] = await Promise.all([
@@ -226,34 +270,21 @@ export default function Ride() {
         stops: stops.map((s) => ({ title: s.title, small: s.category, image: s.image, text: s.description })),
         boards: boards.map((b) => ({ title: b.title, text: b.description })),
       };
-      try {
-        ride = scene.createRide(canvasRef.current!, data, show);
-      } catch (e) {
-        console.error("The 3D view could not start", e);
-        setMode("still");
-        return;
-      }
+      ride = scene.createRide(canvas, data, show);
       ride.set(progress(), true);
       read();
       await ride.ready;
       if (stopped) return;
+      arrived = true;
+      clearTimeout(late);
       setReady(true);
       waiting = window.scrollY < 10;
       // a slow computer still shows the headline in time
       if (waiting) first = setTimeout(() => setAwake(true), 5000);
       else setAwake(true);
-    })();
+    })().catch(giveUp);
 
-    return () => {
-      stopped = true;
-      clearTimeout(first);
-      stop();
-      hands.forEach((h) => window.removeEventListener(h, takeOver));
-      window.removeEventListener("scroll", read);
-      window.removeEventListener("resize", onResize);
-      el.removeEventListener("focusin", onFocus);
-      ride?.dispose();
-    };
+    return quit;
   }, []);
 
   function jump(e: React.MouseEvent, selector: string) {
@@ -413,6 +444,7 @@ export default function Ride() {
           ))}
         </ol>
       </nav>
+      <script dangerouslySetInnerHTML={{ __html: rescue }} />
     </div>
   );
 }

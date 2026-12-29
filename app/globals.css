@@ -199,7 +199,7 @@ body {
 }
 
 /* ---- the same page without 3D ---- */
-.still .stage, .still .shade, .still .route, .still .only-ride { display: none; }
+.still .stage, .still .shade, .still .route, .still .waiting, .still .only-ride { display: none; }
 .still .only-still { display: inline; }
 .still .chapter { height: auto; max-width: 1240px; margin: 0 auto; padding: 3rem clamp(20px, 3.4vw, 40px); border-bottom: 1px solid #242733; }
 .still .hero { padding-top: 9rem; }
