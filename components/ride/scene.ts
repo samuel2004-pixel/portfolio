@@ -74,6 +74,7 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
   renderer.setPixelRatio(Math.min(devicePixelRatio, lite ? 1.5 : 1.75));
   let gone = false;
   let portrait = false;
+  let lift = 0; // how much higher the ticket is held on a phone, to stay above the words
   // reading each program back for errors would hold up the page
   renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -980,7 +981,7 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
     const riding = smooth(0.95, 1.1, u);
     if (portrait) {
       // a phone holds the text below, so the view looks a little lower
-      look.y -= 0.26 * seated + 0.95 * smooth(1.2, 1.4, u) * (1 - smooth(1.84, 2, u));
+      look.y -= 0.26 * seated + (0.95 + lift * 4) * smooth(1.2, 1.4, u) * (1 - smooth(1.84, 2, u));
     } else if (camera.aspect < 1.7) pos.x -= Math.min(0.7, 1.5 * (1.78 / camera.aspect) ** 0.9 - 1.5) * seated;
     const steps = riding * (1 - seated);
     pos.y += Math.sin(time * 5.1) * 0.003 * riding + Math.sin(pos.z * 4.4) * 0.011 * steps;
@@ -1092,7 +1093,7 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
 
       const show = smooth(1.29, 1.42, u) * (1 - smooth(1.76, 1.88, u));
       ticket.visible = show > 0.01;
-      if (portrait) ticket.position.set(0.03, 0.04 - (1 - show) * 0.9, -1.45);
+      if (portrait) ticket.position.set(0.03, 0.04 + lift - (1 - show) * 0.9, -1.45);
       else ticket.position.set(0.44, -0.1 - (1 - show) * 1.0, -1.42);
       ticket.scale.setScalar(portrait ? 0.7 : 0.86);
       const f = at - year;
@@ -1276,6 +1277,11 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
         u = travel.value = next;
         travel.speed = 0;
       }
+    },
+    /** How much of the screen is free above the words about the ticket, from 0 to 1. */
+    room(part: number) {
+      const half = Math.tan(THREE.MathUtils.degToRad(29)) * 1.45;
+      lift = THREE.MathUtils.clamp(half * (1 - 2 * part) + 0.2 - 0.04, 0, 0.32);
     },
     /** The visitor pulls the alarm chain. */
     tug() {

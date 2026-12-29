@@ -186,6 +186,17 @@ export default function Ride() {
       auto = 0;
       setRiding(false);
     };
+    const small = matchMedia("(max-width: 860px), (max-aspect-ratio: 13/20)");
+    /** Pixels a second: on a phone, where the words fill half the screen, slow enough to read them. */
+    const pace = () => {
+      const u = progress();
+      const i = Math.min(chapters.length - 1, Math.floor(u));
+      const usual = chapters[i].offsetHeight / seconds[i];
+      const [a, b] = windowOf(i);
+      if (!small.matches || i === 0 || u - i < a || u - i > b) return usual;
+      const reading = panels[i].textContent!.split(/\s+/).length / 4 + 1;
+      return Math.min(usual, (chapters[i].offsetHeight * (Math.min(1, b) - a)) / reading);
+    };
     const play = () => {
       stop();
       const end = chapters[CONTACT].offsetTop + chapters[CONTACT].offsetHeight * 0.3;
@@ -199,8 +210,7 @@ export default function Ride() {
       const step = (now: number) => {
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
-        const i = Math.min(chapters.length - 1, Math.floor(progress()));
-        speed += (chapters[i].offsetHeight / seconds[i] - speed) * (1 - Math.exp(-dt * 2.2));
+        speed += (pace() - speed) * (1 - Math.exp(-dt * 2.2));
         y += speed * dt;
         window.scrollTo(0, y);
         if (y >= end) return stop();
@@ -231,8 +241,10 @@ export default function Ride() {
     const hands = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
     hands.forEach((h) => window.addEventListener(h, takeOver, { passive: true }));
 
+    const fit = () => ride?.room(panels[1].offsetTop / window.innerHeight);
     const onResize = () => {
       ride?.resize();
+      fit();
       read();
     };
     const onFocus = (e: FocusEvent) => {
@@ -282,10 +294,12 @@ export default function Ride() {
 
     (async () => {
       const name = getComputedStyle(document.documentElement).getPropertyValue("--font-sign").trim() || "sans-serif";
+      // only the typeface itself: the stand-in after it is Arial, which Android does not have, and asking for it fails
+      const face = name.split(",")[0];
       const [scene, tex] = await Promise.all([
         import("./scene"),
         import("./textures"),
-        ...[500, 600, 700, 800].map((w) => document.fonts.load(`${w} 40px ${name}`, "Ab")),
+        ...[500, 600, 700, 800].map((w) => document.fonts.load(`${w} 40px ${face}`, "Ab").catch(() => [])),
       ]);
       if (stopped) return;
       tex.setSignFont(name);
@@ -297,6 +311,7 @@ export default function Ride() {
       };
       ride = scene.createRide(canvas, data, show);
       ride.set(progress(), true);
+      fit();
       read();
       await ride.ready;
       if (stopped) return;
