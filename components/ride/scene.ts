@@ -1220,7 +1220,8 @@ export function createRide(el: HTMLCanvasElement, data: RideData, onFrame: (u: n
   // prepared up front, so nothing stutters the first time it comes into view
   // (for the target they are drawn to: the glow draws into its own)
   renderer.setRenderTarget(composer?.renderTarget1 ?? null);
-  const prepared = renderer.compileAsync(scene, camera);
+  // (some phones never say that they are done, so after a while it is drawn anyway)
+  const prepared = Promise.race([renderer.compileAsync(scene, camera), new Promise((done) => setTimeout(done, 8000))]);
   renderer.setRenderTarget(null);
   // the screenshots go to the graphics card up front too, unless the connection is slow
   const images = Promise.race([Promise.all(pictures.values()), new Promise((done) => setTimeout(done, 2500))]);

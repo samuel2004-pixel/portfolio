@@ -68,21 +68,25 @@ export function ledBoard(lines: { text: string; color?: string; rows?: number }[
   const tex = texture(cols * dot, rows * dot, (g, W, H) => {
     g.fillStyle = "#090806";
     g.fillRect(0, 0, W, H);
+    // all dots of one colour are filled together: one by one takes a phone seconds
     g.fillStyle = "#1c1710";
+    g.beginPath();
     for (let y = 0; y < rows; y++)
-      for (let x = 0; x < cols; x++) g.fillRect(x * dot + 2, y * dot + 2, dot - 4, dot - 4);
+      for (let x = 0; x < cols; x++) g.rect(x * dot + 2, y * dot + 2, dot - 4, dot - 4);
+    g.fill();
     let top = pad;
     for (const p of parts) {
       const left = Math.floor((cols - p.w) / 2);
       g.fillStyle = p.color;
+      g.beginPath();
       for (let y = 0; y < p.h; y++)
         for (let x = 0; x < p.w; x++) {
           const a = p.data[(y * p.w + x) * 4 + 3];
           if (a < 105) continue;
-          g.beginPath();
+          g.moveTo((left + x + 0.96) * dot, (top + y + 0.5) * dot);
           g.arc((left + x + 0.5) * dot, (top + y + 0.5) * dot, dot * 0.46, 0, 7);
-          g.fill();
         }
+      g.fill();
       top += p.h;
     }
     // the light spills over a little

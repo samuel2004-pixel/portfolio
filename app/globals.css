@@ -209,3 +209,8 @@ body {
 .still .panel::before { display: none; }
 .still .panel img { grid-column: 1 / -1; width: 100%; height: auto; border-radius: 6px; margin-top: 1rem; }
 .still .bar { background: var(--ink); }
+.still .bar .name, .still .bar .play { white-space: nowrap; }
+.still .bar .play { visibility: visible; margin-left: 0.8rem; background: var(--jasmine); color: #1d0a12; }
+.still .play svg { fill: currentColor; }
+.still .play span { position: static; width: auto; height: auto; clip-path: none; }
+.note { position: fixed; z-index: 40; left: 20px; right: 20px; bottom: 90px; padding: 12px 16px; border-radius: 6px; background: var(--jasmine); color: #1d0a12; font-weight: 600; }

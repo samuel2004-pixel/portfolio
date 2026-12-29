@@ -38,7 +38,7 @@ const seconds = [7, 11.5, 6.5, 6.5, 6.5, 19, ...stops.map(() => 5.6), 6, 6.5, 4]
 const windowOf = (i: number): [number, number] =>
   i === 0 ? [-1, 0.26] : i === 1 ? [0.44, 0.78] : i < 5 ? [0.24, 0.76] : i === 5 ? [0.1, 0.9] : i === CHAIN ? [0.1, 0.72] : i === CONTACT ? [0.08, 9] : [0.03, 0.66];
 
-/** How long the train may take to arrive before the ordinary page opens instead, in milliseconds. */
+/** How long the train may take to arrive before the ordinary page opens, in milliseconds; the train then joins when it can. */
 const PATIENCE = 12000;
 /** The same when this file never starts, as on an old phone browser. Plain, so that any browser can run it. */
 const rescue = `setTimeout(function(){var r=document.querySelector(".ride");if(r&&!r.hasAttribute("data-live"))r.className="ride still"},${PATIENCE})`;
@@ -77,16 +77,20 @@ export default function Ride() {
   const [open, setOpen] = useState(false);
   const [awake, setAwake] = useState(false);
   const [riding, setRiding] = useState(false);
-  const control = useRef({ play: () => {}, stop: () => {}, tug: () => {} });
+  const [boarding, setBoarding] = useState(false);
+  const [note, setNote] = useState("");
+  const control = useRef({ play: () => {}, stop: () => {}, tug: () => {}, board: () => {} });
 
   useEffect(() => {
     const el = root.current!;
-    if (el.classList.contains("still")) {
-      // this script came so late that the page has already opened without the train
-      queueMicrotask(() => setMode("still"));
-      return;
-    }
+    // the ordinary page is open and the train is not: from the start if this script came late
+    let plain = el.classList.contains("still");
+    if (plain) queueMicrotask(() => setMode("still"));
     el.dataset.live = "";
+    // the address with #check says on the page itself how the train got on, for a phone without developer tools
+    const report = (what: string) => {
+      if (location.hash === "#check") queueMicrotask(() => setNote(`${what}, ${(performance.now() / 1000).toFixed(1)} s`));
+    };
     const chapters = [...el.querySelectorAll<HTMLElement>("[data-chapter]")];
     const panels = chapters.map((c) => c.querySelector<HTMLElement>(".panel")!);
     const words = [...el.querySelectorAll<HTMLElement>("[data-skill]")];
@@ -96,6 +100,7 @@ export default function Ride() {
     const says = [...el.querySelectorAll<HTMLElement>("[data-say]")];
     let ride: ReturnType<typeof import("./scene").createRide> | null = null;
     let stopped = false;
+    let arrived = false;
 
     // someone who already scrolls or presses a key does not want it to move by itself
     let touched = false;
@@ -106,6 +111,7 @@ export default function Ride() {
     const probe = document.createElement("canvas");
     if (calm || !(probe.getContext("webgl2") || probe.getContext("webgl"))) {
       // no 3D here: the same content as an ordinary page
+      report(calm ? "This phone asks for less motion" : "No 3D on this browser");
       queueMicrotask(() => setMode("still"));
       return;
     }
@@ -121,7 +127,7 @@ export default function Ride() {
       const end = chapters[chapters.length - 1];
       bar.toggleAttribute("data-solid", window.scrollY > end.offsetTop + end.offsetHeight - 80);
       ride?.set(progress());
-      ride?.pause(window.scrollY > end.offsetTop + end.offsetHeight);
+      if (arrived) ride?.pause(plain || window.scrollY > end.offsetTop + end.offsetHeight);
     };
 
     let lit = false;
@@ -206,7 +212,22 @@ export default function Ride() {
     const takeOver = (e: Event) => {
       if (!(e.target as HTMLElement).closest?.("[data-ride]")) stop();
     };
-    control.current = { play, stop, tug: () => ride?.tug() };
+    // the train is ready after all, behind the ordinary page
+    const board = () => {
+      plain = false;
+      setBoarding(false);
+      setReady(true);
+      setMode("ride");
+      waiting = true;
+      touched = false;
+      first = setTimeout(() => setAwake(true), 5000);
+      requestAnimationFrame(() => {
+        window.scrollTo(0, 0);
+        ride?.set(0, true);
+        read();
+      });
+    };
+    control.current = { play, stop, tug: () => ride?.tug(), board };
     const hands = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
     hands.forEach((h) => window.addEventListener(h, takeOver, { passive: true }));
 
@@ -216,7 +237,7 @@ export default function Ride() {
     };
     const onFocus = (e: FocusEvent) => {
       const c = (e.target as HTMLElement).closest<HTMLElement>("[data-chapter]");
-      if (c && !c.querySelector(".panel[data-on]")) go(c);
+      if (c && !plain && !c.querySelector(".panel[data-on]")) go(c);
     };
     window.addEventListener("scroll", read, { passive: true });
     window.addEventListener("resize", onResize);
@@ -241,10 +262,11 @@ export default function Ride() {
     const giveUp = (why: unknown) => {
       if (stopped) return;
       console.error("The 3D view could not start", why);
+      report(`The train could not come: ${why}`);
       quit();
+      setBoarding(false);
       setMode("still");
     };
-    let arrived = false;
     // phones take the graphics away when memory runs short; later on they often give them back
     const onLost = () => {
       if (!arrived) giveUp("graphics lost");
@@ -253,7 +275,10 @@ export default function Ride() {
     const onRestored = () => clearTimeout(lost);
     canvas.addEventListener("webglcontextlost", onLost);
     canvas.addEventListener("webglcontextrestored", onRestored);
-    const late = setTimeout(() => giveUp("it took too long"), PATIENCE);
+    const late = setTimeout(() => {
+      plain = true;
+      setMode("still");
+    }, Math.max(4000, PATIENCE - performance.now()));
 
     (async () => {
       const name = getComputedStyle(document.documentElement).getPropertyValue("--font-sign").trim() || "sans-serif";
@@ -276,7 +301,14 @@ export default function Ride() {
       await ride.ready;
       if (stopped) return;
       arrived = true;
+      read();
       clearTimeout(late);
+      report("The train came");
+      if (plain) {
+        if (touched || window.scrollY > 10) setBoarding(true);
+        else board();
+        return;
+      }
       setReady(true);
       waiting = window.scrollY < 10;
       // a slow computer still shows the headline in time
@@ -316,6 +348,12 @@ export default function Ride() {
             <span>{riding ? "Pause the ride" : "Play the ride"}</span>
           </button>
         )}
+        {mode === "still" && boarding && (
+          <button type="button" className="play" aria-label="Take the 3D ride on the train" onClick={() => control.current.board()}>
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 1.6 14 8 3 14.4z" /></svg>
+            <span>3D ride</span>
+          </button>
+        )}
         <button type="button" className="menu-button" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>
           {open ? "Close" : "Menu"}
         </button>
@@ -333,6 +371,8 @@ export default function Ride() {
       {lines.map((l) => (
         <p key={l.en} className="say" data-say aria-hidden="true" style={{ opacity: 0 }}>{l.en}</p>
       ))}
+
+      {note && <p className="note" role="status">{note}</p>}
 
       <main id="top">
         {chapter(0, "hero", (
